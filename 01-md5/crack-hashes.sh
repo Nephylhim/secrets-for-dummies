@@ -3,7 +3,10 @@
 # working directory
 wd="$(pwd)"
 
-hashcat -m 0 -a 0 --outfile-format 1,2 "$wd/hashes.txt" "$wd/../example.dict"
+# -d 1: GPU only (device #2 is a slow CPU/OpenCL fallback; mixing it in
+# actually reduces total throughput due to workload-balancing overhead).
+# -O: optimized kernels (faster, limited to passwords <= 32 chars, fine here).
+hashcat -d 1 -O -m 0 -a 0 --outfile-format 1,2 "$wd/hashes.txt" "$wd/../example.dict"
 
 # Hashcat remembers already-cracked hashes in its potfile and only writes
 # newly found ones to -o during the attack above, so re-running this script

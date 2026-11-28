@@ -40,7 +40,13 @@ runs `hash` + `crack` in order (requires
 [`just`](https://github.com/casey/just)). `01-md5/` additionally has a
 `bruteforce` recipe for a hashcat mask attack (lowercase + digits, length
 1-8), run with `--potfile-disable` so its timing reflects a real brute
-force instead of reusing results from `crack`.
+force instead of reusing results from `crack`. Both MD5 scripts use
+`-d 1 -O` (GPU-only, optimized kernels) for best throughput.
+
+One password (`finistdev`, 9 chars) is intentionally never cracked by the
+MD5 demos: it's one character past the mask's length limit, and each extra
+character multiplies the brute-force search space by 36 — illustrating why
+password length matters more than it may seem.
 
 ```bash
 cd 01-md5 && just

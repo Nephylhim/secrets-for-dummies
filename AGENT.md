@@ -99,6 +99,20 @@ Cracked plaintexts are written to `cracked.txt` (dictionary attack) or
   always computes every candidate for real instead of reusing results
   already known from `crack-hashes.sh` (same `hashes.txt`), keeping its
   timing representative of an actual brute force.
+- `01-md5/crack-hashes.sh` and `bruteforce-crack.sh` pass `-d 1 -O`: device
+  #1 is the CUDA GPU, device #2 is a slow CPU/OpenCL fallback — mixing both
+  (hashcat's default) actually *reduces* total throughput due to
+  workload-balancing overhead between devices of very different speed
+  (benchmarked: 21.9 GH/s combined vs 33.5 GH/s GPU-only vs 52.8 GH/s
+  GPU-only + `-O` for this MD5 mask attack). `-O` enables optimized kernels
+  (faster, limited to passwords <= 32 chars, not an issue here).
+- `passwords.txt` intentionally includes `finistdev` (9 chars, lowercase):
+  it's outside `bruteforce-crack.sh`'s mask (length 1-8) and will never be
+  cracked by either demo script — each extra character multiplies the
+  brute-force keyspace by 36 (`36^9 ≈ 1.02*10^14` vs `36^8 ≈ 2.82*10^12`),
+  which is the point (ties into slide 2.9, entropy vs length). Measured:
+  isolating just this hash, `-d 1 -O` cracks it in ~7m14s at ~83 GH/s —
+  too slow to demo live, so don't raise `--increment-max` for the live talk.
 
 ## Scope / ethics
 
