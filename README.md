@@ -33,20 +33,24 @@ hashcat -b   # benchmark
 
 ## Usage
 
-Each algorithm directory has a `justfile` with three recipes: `hash`
-regenerates `hashes.txt` from `../passwords.txt`, `crack` runs the hashcat
-attack against it, and `clean` removes the `cracked.txt` output. Plain
-`just` runs `hash` + `crack` in order (requires
-[`just`](https://github.com/casey/just)).
+Each algorithm directory has a `justfile` with recipes: `hash` regenerates
+`hashes.txt` from `../passwords.txt`, `crack` runs the hashcat dictionary
+attack against it, and `clean` removes the cracked output(s). Plain `just`
+runs `hash` + `crack` in order (requires
+[`just`](https://github.com/casey/just)). `01-md5/` additionally has a
+`bruteforce` recipe for a hashcat mask attack (lowercase + digits, length
+1-8), run with `--potfile-disable` so its timing reflects a real brute
+force instead of reusing results from `crack`.
 
 ```bash
 cd 01-md5 && just
+cd 01-md5 && just bruteforce
 cd 02-sha512 && just
 cd 03-pbkdf2 && just
 ```
 
-Cracked plaintexts are written to `cracked.txt` in each algorithm's
-directory.
+Cracked plaintexts are written to `cracked.txt` (dictionary attack) or
+`cracked-bruteforce.txt` (brute-force, `01-md5/` only) in each directory.
 
 ## Slides (`slides/`)
 

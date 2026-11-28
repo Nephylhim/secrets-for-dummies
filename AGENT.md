@@ -11,7 +11,9 @@ against `example.dict`.
 Layout:
 - `passwords.txt` — plaintext sample passwords used as input.
 - `example.dict` — dictionary/wordlist used for cracking attempts.
-- `01-md5/` — MD5 hashing (`hash-command.sh`) and cracking (`crack-hashes.sh`, mode `-m 0`).
+- `01-md5/` — MD5 hashing (`hash-command.sh`) and cracking: dictionary attack
+  (`crack-hashes.sh`, mode `-m 0`) and brute-force mask attack
+  (`bruteforce-crack.sh`, mode `-m 0 -a 3`, charset `?l?d`, length 1-8).
 - `02-sha512/` — SHA-512 hashing (`sha512-command.sh`) and cracking (`crack-hashes.sh`, mode `-m 1700`).
 - `03-pbkdf2/` — PBKDF2-HMAC-SHA512 hashing (`pbkdf2-command.sh`, 220 000 iterations,
   no salt, hashcat's `sha512:iterations:salt:hash` format) and cracking
@@ -19,8 +21,9 @@ Layout:
 
 Each `*/hashes.txt` file is generated output, not hand-written; regenerate it
 by re-running the corresponding `hash-command.sh` / `sha512-command.sh` /
-`pbkdf2-command.sh` script. `*/cracked.txt` is also generated output from
-`crack-hashes.sh` and safe to delete/regenerate.
+`pbkdf2-command.sh` script. `*/cracked.txt` and `01-md5/cracked-bruteforce.txt`
+are also generated output from their respective cracking scripts and safe to
+delete/regenerate.
 
 ## Environment
 
@@ -55,18 +58,21 @@ hashcat -b   # benchmark
 
 ## Usage
 
-Each algorithm directory has a `justfile` wrapping its two scripts:
-`just hash` regenerates `hashes.txt` from `../passwords.txt`, `just crack`
-runs the hashcat cracking attempt, `just clean` removes `cracked.txt`, and
-plain `just` runs `hash` + `crack` in order.
+Each algorithm directory has a `justfile` wrapping its scripts: `just hash`
+regenerates `hashes.txt` from `../passwords.txt`, `just crack` runs the
+hashcat dictionary attack, `just clean` removes the cracked output(s), and
+plain `just` runs `hash` + `crack` in order. `01-md5/` additionally has
+`just bruteforce` for the mask attack (`bruteforce-crack.sh`).
 
 ```bash
 cd 01-md5 && just        # or: ./hash-command.sh && ./crack-hashes.sh
+cd 01-md5 && just bruteforce   # or: ./bruteforce-crack.sh
 cd 02-sha512 && just      # or: ./sha512-command.sh && ./crack-hashes.sh
 cd 03-pbkdf2 && just      # or: ./pbkdf2-command.sh && ./crack-hashes.sh
 ```
 
-Cracked plaintexts are written to `cracked.txt` in each algorithm directory.
+Cracked plaintexts are written to `cracked.txt` (dictionary attack) or
+`cracked-bruteforce.txt` (brute-force, `01-md5/` only) in each directory.
 
 ## Conventions
 
@@ -79,15 +85,20 @@ Cracked plaintexts are written to `cracked.txt` in each algorithm directory.
 - Keep hash mode numbers (`-m`) in sync with hashcat's mode for the
   algorithm used in that directory (MD5 = 0, SHA-512 = 1700,
   PBKDF2-HMAC-SHA512 = 12100).
-- Each algorithm directory's `justfile` wraps its two existing scripts
-  (`hash` → `*-command.sh`, `crack` → `crack-hashes.sh`) plus a `clean`
-  recipe (`rm -f cracked.txt`); keep recipe names consistent across
-  directories and update it if a script is renamed.
+- Each algorithm directory's `justfile` wraps its existing scripts
+  (`hash` → `*-command.sh`, `crack` → `crack-hashes.sh`, `01-md5/`'s
+  `bruteforce` → `bruteforce-crack.sh`) plus a `clean` recipe
+  (`rm -f cracked.txt cracked-bruteforce.txt`); keep recipe names
+  consistent across directories and update it if a script is renamed.
 - hashcat keeps a potfile of previously cracked hashes and skips re-cracking
   them, so `-o`/`--outfile` only captures *newly* found hashes in that
   session. `crack-hashes.sh` always finishes with `hashcat --show -o
   cracked.txt` (after `rm -f cracked.txt`) so `cracked.txt` is complete even
   when every hash was already in the potfile from a previous run.
+  `bruteforce-crack.sh` instead uses `--potfile-disable`, so its mask attack
+  always computes every candidate for real instead of reusing results
+  already known from `crack-hashes.sh` (same `hashes.txt`), keeping its
+  timing representative of an actual brute force.
 
 ## Scope / ethics
 
