@@ -139,7 +139,8 @@ Files:
   (`main-notes.pdf` with speaker notes, via `--input notes=1`).
 
 Conventions:
-- Slides and commit messages are in **French**.
+- Slides are in **French**. Commit messages are in **English**, following
+  Conventional Commits (`type(scope): description`).
 - Every source is cited on the slide as a **clickable `#link(url)[…]`**.
 - Personal remarks and extra material go in `#speaker-note[…]`, not on slides.
 - Slide headings are numbered by section (`== 2.11 - Poivre`); renumber the
