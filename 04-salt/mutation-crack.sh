@@ -1,0 +1,30 @@
+#!/bin/bash
+# "finistdevs29" = le mot "finistdevs" (finistdevs.dict) + un suffixe "29"
+# prévisible. Il résiste au brute-force (12 car., hors du masque de
+# 01-md5/bruteforce-crack.sh) et à un dictionnaire pur (mot absent
+# d'example.dict), même salé + PBKDF2. Mais un dictionnaire + règles de
+# mutation adaptées suffit : best64.rule (slide 2.8) ne contient pas de
+# règle "$2 $9", donc échoue ; rockyou-30000.rule (minée sur une vraie
+# fuite) la contient (ligne 71) et casse le mot de passe.
+
+wd="$(pwd)"
+rm -f cracked-mutation.txt
+
+# -d 1 : GPU uniquement (device #2 est un CPU/OpenCL de secours, bien plus
+# lent). -S : génère les candidats côté hôte plutôt que sur le device —
+# plus lent par candidat, mais hashcat le recommande justement pour ce cas
+# (petit dictionnaire + grosse liste de règles) où la parallélisation GPU
+# habituelle ne peut pas se remplir.
+echo "=== Tentative avec best64.rule ==="
+hashcat -d 1 -S -m 12100 -a 0 -r /usr/share/hashcat/rules/best64.rule --potfile-disable \
+  "$wd/hashes-mutation.txt" "$wd/finistdevs.dict"
+
+echo
+echo "=== Tentative avec rockyou-30000.rule ==="
+hashcat -d 1 -S -m 12100 -a 0 -r /usr/share/hashcat/rules/rockyou-30000.rule --potfile-disable \
+  -o "$wd/cracked-mutation.txt" --outfile-format 2 \
+  "$wd/hashes-mutation.txt" "$wd/finistdevs.dict"
+
+echo
+echo "Résultat :"
+cat "$wd/cracked-mutation.txt" 2>/dev/null || echo "(non cassé)"
