@@ -1,7 +1,7 @@
 #!/bin/bash
 # Si l'attaquant obtient AUSSI le poivre (pepper.secret), par exemple via une
 # seconde fuite ou une mauvaise séparation des secrets (cf. slide 2.14), il
-# peut rejouer exactement le même calcul que pepper-command.sh et retrouver
+# peut rejouer exactement le même calcul que hash-command.sh et retrouver
 # les mots de passe : le poivre protège contre une fuite de la BDD seule,
 # pas contre la fuite des deux secrets à la fois.
 #

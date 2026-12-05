@@ -2,7 +2,7 @@ default: hash crack
 
 # Generate salted + peppered hashes.txt (PBKDF2-HMAC-SHA512 + HMAC-SHA256(poivre, hash), "après" strategy)
 hash:
-    ./pepper-command.sh
+    ./hash-command.sh
 
 # Try to crack hashes.txt with hashcat (mode 12100) WITHOUT the pepper: always fails (0/6)
 crack:

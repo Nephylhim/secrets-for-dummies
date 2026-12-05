@@ -18,7 +18,7 @@ Layout:
 - `03-pbkdf2/` — PBKDF2-HMAC-SHA512 hashing (`pbkdf2-command.sh`, 220 000 iterations,
   no salt, hashcat's `sha512:iterations:salt:hash` format) and cracking
   (`crack-hashes.sh`, mode `-m 12100`).
-- `04-salt/` — salted PBKDF2-HMAC-SHA512 hashing (`salt-command.sh`, same
+- `04-salt/` — salted PBKDF2-HMAC-SHA512 hashing (`hash-command.sh`, same
   algorithm/iterations as `03-pbkdf2/` but with a random salt per entry,
   hashcat's `sha512:iterations:salt:hash` format) and cracking
   (`crack-hashes.sh`, mode `-m 12100`), showing identical passwords get
@@ -42,8 +42,9 @@ Layout:
   the hash dump.
 
 Each `*/hashes.txt` file is generated output, not hand-written; regenerate it
-by re-running the corresponding `hash-command.sh` / `sha512-command.sh` /
-`pbkdf2-command.sh` / `salt-command.sh` / `pepper-command.sh` script.
+by re-running the corresponding `hash-command.sh` script (`01-md5/`,
+`04-salt/` and `05-pepper/`), `sha512-command.sh` (`02-sha512/`) or
+`pbkdf2-command.sh` (`03-pbkdf2/`).
 `*/cracked.txt`, `01-md5/cracked-bruteforce.txt`,
 `04-salt/cracked-mutation.txt` and `05-pepper/cracked-with-pepper.txt` are
 also generated output from their respective cracking scripts and safe to
@@ -100,9 +101,9 @@ cd 01-md5 && just        # or: ./hash-command.sh && ./crack-hashes.sh
 cd 01-md5 && just bruteforce   # or: ./bruteforce-crack.sh
 cd 02-sha512 && just      # or: ./sha512-command.sh && ./crack-hashes.sh
 cd 03-pbkdf2 && just      # or: ./pbkdf2-command.sh && ./crack-hashes.sh
-cd 04-salt && just        # or: ./salt-command.sh && ./crack-hashes.sh
+cd 04-salt && just        # or: ./hash-command.sh && ./crack-hashes.sh
 cd 04-salt && just mutation   # or: ./mutation-crack.sh (after `just hash`)
-cd 05-pepper && just      # or: ./pepper-command.sh && ./crack-hashes.sh
+cd 05-pepper && just      # or: ./hash-command.sh && ./crack-hashes.sh
 cd 05-pepper && just crack-with-pepper   # or: ./crack-with-pepper.sh (after `just hash`)
 ```
 
@@ -156,7 +157,7 @@ directory.
 - `passwords.txt` also includes `finistdevs29` (12 chars): out of reach for
   the same brute-force reason as `finistdev`, and absent as-is from
   `example.dict`, so plain dictionary attacks never crack it either —
-  `04-salt/salt-command.sh` assigns it to a 7th user (`gina`), so
+  `04-salt/hash-command.sh` assigns it to a 7th user (`gina`), so
   `04-salt/crack-hashes.sh`'s dictionary attack cracks the other 6 but
   leaves `gina` uncracked. It's only cracked by `04-salt/mutation-crack.sh`,
   which combines the dedicated one-word `04-salt/finistdevs.dict` with a
@@ -181,7 +182,7 @@ directory.
   GPU reports 0 H/s and the CPU fallback alone would take ~2h for 30 000
   candidates; with `-S` the same attack (now against all 7 salts) finishes
   in well under a minute.
-- `05-pepper/pepper-command.sh` implements the "après" pepper strategy
+- `05-pepper/hash-command.sh` implements the "après" pepper strategy
   (cf. slide 2.16): hash normally first (`PBKDF2(password, salt)`), then
   wrap the result with `HMAC-SHA256(pepper, pbkdf2_hash)`; the stored
   `hashes.txt` field is this 32-byte HMAC output, not the 64-byte raw
