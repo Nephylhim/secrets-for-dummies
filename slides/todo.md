@@ -16,4 +16,4 @@
     - https://www.anthropic.com/news/joint-statement-post-quantum-cryptography
     - https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities
     - https://cyber.gouv.fr/actualites/avis-de-lanssi-sur-avancees-permises-par-lia-et-leur-impact-sur-la-cryptographie/#references
-
+- vidéo de chaque démo pour avoir une solution de secours
