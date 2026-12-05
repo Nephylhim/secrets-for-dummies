@@ -490,7 +490,7 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
 
 == Démo : sel
 
-Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents malgré le même algorithme lent (PBKDF2-HMAC-SHA512, 220 000 itérations, cf. 2.4). Dictionnaire (mode 12100) : retrouve la plupart, sauf gina, absente du dictionnaire.
+Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents malgré le même algorithme utilisé (PBKDF2-HMAC-SHA512, 220 000 itérations, cf. 2.4). Dictionnaire (mode 12100) : retrouve la plupart, sauf gina, absente du dictionnaire.
 
 #v(0.2em)
 #align(center)[
@@ -659,7 +659,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 
 == Démo : poivre
 
-#text(size: 0.9em)[Démo live (`05-pepper/`) : mêmes utilisateurs/mots de passe que `04-salt/`, mais chaque hash est signé avec #mono(size: 1em)[HMAC-SHA256(poivre, hash)]. `pepper.secret` n'est *jamais* dans `hashes.txt`.]
+#text(size: 0.9em)[Démo live (`05-pepper/`) : mêmes utilisateurs/mots de passe que `04-salt/`, mais le poivre est concaténé #emph[avant] le mot de passe : #mono(size: 1em)[PBKDF2(mdp + poivre, sel)]. `pepper.secret` n'est *jamais* dans `hashes.txt`.]
 
 #v(0.1em)
 #align(center)[
@@ -669,24 +669,24 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
     stroke: 1.5pt + black,
     fill: (_, y) => if y == 0 { dy-yellow } else { white },
     align: left,
-    [login], [mot de passe], [sel], [hash peppered, tronqué],
-    mono(size: 0.5em)[alice], mono(size: 0.5em)[password], mono(size: 0.5em)[8e098a247928868e], mono(size: 0.5em)[TU1NfmP0jtZ+1rLLIiPB…],
-    mono(size: 0.5em)[bob], mono(size: 0.5em)[password], mono(size: 0.5em)[90b0f661f4ad363a], mono(size: 0.5em)[TXnZzcyEazySEWi2xX46…],
-    mono(size: 0.5em)[carol], mono(size: 0.5em)[password], mono(size: 0.5em)[350f80a85b05a768], mono(size: 0.5em)[8Toq+6P1WVZsYPoaya0Y…],
-    mono(size: 0.5em)[dave], mono(size: 0.5em)[letmein], mono(size: 0.5em)[36df1ad814acec37], mono(size: 0.5em)[Aln31Uf701aflzbpB\/\/1…],
-    mono(size: 0.5em)[erin], mono(size: 0.5em)[letmein], mono(size: 0.5em)[ac23126f69490bb7], mono(size: 0.5em)[JLVLSyLljdEipTtnfBwq…],
-    mono(size: 0.5em)[frank], mono(size: 0.5em)[qwerty], mono(size: 0.5em)[1110312850cb3a96], mono(size: 0.5em)[2vQARO3ZmnJmG5z+t1tt…],
+    [login], [mot de passe], [sel], [hash, tronqué],
+    mono(size: 0.5em)[alice], mono(size: 0.5em)[password], mono(size: 0.5em)[Ppuj8dZkFmk=], mono(size: 0.5em)[LnXh6iITzX5E57kMB3M2…],
+    mono(size: 0.5em)[bob], mono(size: 0.5em)[password], mono(size: 0.5em)[hSXQeg4X\/\/hs=], mono(size: 0.5em)[QQ1FBBqO531GG7ZYRH+z…],
+    mono(size: 0.5em)[carol], mono(size: 0.5em)[password], mono(size: 0.5em)[M7lxejpdMPM=], mono(size: 0.5em)[PUz\/\/NdC3f73mA5CSMeB…],
+    mono(size: 0.5em)[dave], mono(size: 0.5em)[letmein], mono(size: 0.5em)[ZQJz0iwKwgY=], mono(size: 0.5em)[XBQCKy85p7MxnR6Dhjm…],
+    mono(size: 0.5em)[erin], mono(size: 0.5em)[letmein], mono(size: 0.5em)[07wmcQmkN2Y=], mono(size: 0.5em)[CxfT0pwc40bNqDSKurIU…],
+    mono(size: 0.5em)[frank], mono(size: 0.5em)[qwerty], mono(size: 0.5em)[wH\/\/mYvJk0aM=], mono(size: 0.5em)[d+7CCnIbMNf2+m49dsn9…],
   )
 ]
 
 #v(0.3em)
 #text(size: 0.9em)[
   - #mono(size: 1em)[just crack] (dictionnaire, *sans* poivre) : ✗ 0/6 — cryptographiquement impossible
-  - #mono(size: 1em)[just crack-with-pepper] (poivre volé *aussi*) : ✓ 6/6 en quelques secondes
+  - #mono(size: 1em)[just crack-with-pepper] (poivre volé *aussi*) : ✓ 6/6 en~2 min (hashcat, même dictionnaire que les autres démos)
 ]
 
 #speaker-note[
-  `just hash` puis `just crack` : 0/6, même durée que l'attaque sans poivre (~2 min, tout le dictionnaire est quand même essayé). hashcat n'a pas de mode pour « PBKDF2 puis HMAC avec une clé externe » : `just crack-with-pepper` recalcule donc le candidat en Python pur (~10 H/s, d'où `common.dict`, une petite liste, plutôt qu'`example.dict` en entier). Le message clé : le poivre protège contre une fuite de la seule BDD, pas contre la fuite des deux secrets à la fois — d'où l'intérêt de le stocker ailleurs (HSM/coffre, cf. 2.14).
+  `just hash` puis `just crack` : 0/6, même durée que l'attaque sans poivre (~2 min, tout le dictionnaire est quand même essayé). hashcat n'a aucun mode pour « PBKDF2 puis HMAC avec une clé externe », donc stratégie "après" impossible à rejouer nativement avec l'outil ; cette démo utilise donc "avant" (poivre concaténé au mot de passe) pour rester 100% hashcat, à pleine vitesse GPU, avec `example.dict` en entier : `just crack-with-pepper` ajoute juste le poivre à la fin de chaque mot du dictionnaire avant de relancer `-m 12100`. En prod, "après" (HMAC du hash) reste recommandé OWASP/NIST (cf. 2.16) : il évite qu'un poivre utilisable "avant" permette d'allonger artificiellement un mot de passe faible. Le message clé reste le même : le poivre protège contre une fuite de la seule BDD, pas contre la fuite des deux secrets à la fois — d'où l'intérêt de le stocker ailleurs (HSM/coffre, cf. 2.14).
 ]
 
 == 2.14 - Poivre : où le stocker ?

@@ -5,45 +5,30 @@
 # les mots de passe : le poivre protège contre une fuite de la BDD seule,
 # pas contre la fuite des deux secrets à la fois.
 #
-# hashcat ne propose pas de mode "PBKDF2 puis HMAC avec une clé externe" : on
-# recalcule donc le candidat nous-mêmes en Python. ../common.dict est une
-# petite liste de mots de passe courants (pas ../example.dict en entier,
-# partagée avec les autres démos) pour que la démo reste rapide :
-# hashlib.pbkdf2_hmac en pur Python tourne à ~10 H/s, bien plus lent que
-# hashcat sur GPU (cf. 04-salt).
+# hash-command.sh colle le poivre "avant" le mot de passe (poivre+mdp passés
+# ensemble à PBKDF2), donc hashes.txt reste un mode 12100 standard : un
+# attaquant qui a le poivre n'a qu'à l'ajouter au bout de chaque candidat
+# du dictionnaire pour reconstituer exactement la même entrée. Pas de script
+# de cassage maison : juste ../example.dict (le même dictionnaire que les
+# autres démos) suffixé du poivre, passé à hashcat tel quel.
 
-python3 - <<'EOF'
-import hashlib, hmac, base64
+wd="$(pwd)"
+pepper="$(cat pepper.secret)"
+peppered_dict="$(mktemp)"
+trap 'rm -f "$peppered_dict"' EXIT
 
-with open("pepper.secret") as f:
-    pepper = bytes.fromhex(f.read().strip())
+sed "s/\$/${pepper}/" ../example.dict > "$peppered_dict"
 
-with open("../common.dict") as f:
-    words = [w.strip() for w in f if w.strip()]
+rm -f cracked-with-pepper.txt
+hashcat -m 12100 -a 0 --potfile-disable -o cracked-with-pepper.txt --outfile-format 2 \
+  "$wd/hashes.txt" "$peppered_dict"
 
-targets = []
-with open("hashes.txt") as f:
-    for line in f:
-        line = line.strip()
-        if not line:
-            continue
-        _, iterations, salt_b64, hash_b64 = line.split(":")
-        targets.append((int(iterations), base64.b64decode(salt_b64), base64.b64decode(hash_b64)))
-
-cracked = []
-for iterations, salt, target_hash in targets:
-    for word in words:
-        pbkdf2_hash = hashlib.pbkdf2_hmac("sha512", word.encode(), salt, iterations, dklen=64)
-        peppered = hmac.new(pepper, pbkdf2_hash, hashlib.sha256).digest()
-        if peppered == target_hash:
-            cracked.append(word)
-            break
-
-with open("cracked-with-pepper.txt", "w") as f:
-    for word in cracked:
-        f.write(word + "\n")
-
-print(f"Recovered: {len(cracked)}/{len(targets)}")
-for word in cracked:
-    print(word)
-EOF
+echo
+echo "Résultat :"
+if [[ -s cracked-with-pepper.txt ]]; then
+  # Le poivre est suffixé à chaque candidat affiché : on le retire pour
+  # n'afficher que le mot de passe réel.
+  sed "s/${pepper}\$//" cracked-with-pepper.txt
+else
+  echo "(non cassé)"
+fi

@@ -12,10 +12,6 @@ Layout:
 - `passwords.txt` — plaintext sample passwords used as input.
 - `example.dict` — full dictionary/wordlist (128k entries) used for hashcat
   dictionary attacks.
-- `common.dict` — small curated list (~50 entries) of well-known common
-  passwords, shared by demos that need a fast *non*-hashcat dictionary
-  (currently `05-pepper/crack-with-pepper.sh`, a pure-Python script: `hashlib.pbkdf2_hmac`
-  runs at ~10 H/s, far too slow to iterate all of `example.dict` live).
 - `custom.dict` — small list of project-specific words that would never
   appear in a real breach corpus (currently just `finistdevs`, the stem of
   `finistdevs29`), used where a demo needs a *guaranteed-absent-from-
@@ -39,17 +35,19 @@ Layout:
   file instead, showing `best64.rule` fails (no `$2 $9` rule) but
   `rockyou-30000.rule` succeeds.
 - `05-pepper/` — same salted PBKDF2-HMAC-SHA512 as `04-salt/` (6 users, no
-  `gina`), but each stored hash is additionally wrapped with
-  `HMAC-SHA256(pepper, pbkdf2_hash)` (the "après" strategy, cf. slide
-  2.16) using a fixed demo secret, `pepper.secret`. `crack-hashes.sh` runs
-  the usual `-m 12100` dictionary attack against `../example.dict`
-  *without* the pepper and never cracks anything (0/6, cryptographically
-  impossible: hashcat mode 12100 can only verify plain PBKDF2 output, not
-  an HMAC wrapping it). `crack-with-pepper.sh` is a plain Python script (no
-  hashcat mode exists for this construction) that reads `pepper.secret` and
-  recomputes the HMAC for each candidate in `../common.dict`, cracking all
-  6 in seconds — showing a pepper only helps if it's never exposed
-  alongside the hash dump.
+  `gina`), but the pepper is concatenated to the password *before* hashing
+  (the "avant" strategy, cf. slide 2.16): `PBKDF2(password + pepper, salt)`,
+  using a fixed demo secret, `pepper.secret`. `crack-hashes.sh` runs the
+  usual `-m 12100` dictionary attack against `../example.dict` *without*
+  the pepper and never cracks anything (0/6, cryptographically impossible).
+  `crack-with-pepper.sh` stays 100% hashcat: it appends the pepper to every
+  word of `../example.dict` (same dictionary as every other demo) into a
+  temp file and reruns `-m 12100` against it, cracking all 6 in ~2 min at
+  full GPU speed — showing a pepper only helps if it's never exposed
+  alongside the hash dump. "Après" (HMAC-wrapping the hash, cf. slide 2.16)
+  remains the OWASP/NIST-recommended strategy in production, but hashcat has
+  no mode for "PBKDF2 then HMAC with an external key", so this demo uses
+  "avant" instead to stay live-runnable with the existing toolchain.
 
 Each `*/hashes.txt` file is generated output, not hand-written; regenerate it
 by re-running the corresponding `hash-command.sh` script (`01-md5/`,
@@ -102,7 +100,7 @@ plain `just` runs `hash` + `crack` in order. `01-md5/` additionally has
 `just bruteforce` for the mask attack (`bruteforce-crack.sh`). `04-salt/`
 additionally has `just mutation` for the `gina`/`finistdevs29` mutation-rule
 demo (`mutation-crack.sh`). `05-pepper/` additionally has
-`just crack-with-pepper` for the Python-based attack that *does* use the
+`just crack-with-pepper` for the hashcat-based attack that *does* use the
 pepper (`crack-with-pepper.sh`), to compare against the pepper-less
 `just crack`.
 
@@ -192,30 +190,31 @@ directory.
   GPU reports 0 H/s and the CPU fallback alone would take ~2h for 30 000
   candidates; with `-S` the same attack (now against all 7 salts) finishes
   in well under a minute.
-- `05-pepper/hash-command.sh` implements the "après" pepper strategy
-  (cf. slide 2.16): hash normally first (`PBKDF2(password, salt)`), then
-  wrap the result with `HMAC-SHA256(pepper, pbkdf2_hash)`; the stored
-  `hashes.txt` field is this 32-byte HMAC output, not the 64-byte raw
-  PBKDF2 digest — hashcat's `-m 12100` parser adapts to whatever length is
-  base64-decoded from the hash field, so this still parses fine, it just
-  never matches (confirmed: consistently 0/6, no parse errors).
-  `05-pepper/pepper.secret` is a fixed `openssl rand -hex 32` value.
-- hashcat has no mode for "PBKDF2 then HMAC with an external key", so
-  `05-pepper/crack-with-pepper.sh` is a plain Python script instead of
-  another hashcat invocation. Pure-Python PBKDF2 is far slower than
-  hashcat's GPU kernels (~10 H/s vs several thousand H/s), so it uses the
-  shared, small `common.dict` (~50 common passwords) rather than the
-  full `example.dict`, keeping the live demo to a few seconds.
-- `common.dict` and `custom.dict` live at the repo root (not inside a
-  single demo directory) because both are reused across directories:
-  `common.dict` by `05-pepper/crack-with-pepper.sh`, `custom.dict` by
-  `04-salt/mutation-crack.sh`. Keep them separate rather than merging:
-  `common.dict` holds real, well-known passwords (plausible in any
-  breach-derived wordlist), while `custom.dict` holds words invented for
-  this repo specifically (so they're guaranteed absent from
-  `example.dict`, which is the point of `04-salt/mutation-crack.sh`'s
-  demo). Don't add `finistdevs29` itself to `custom.dict`: it must stay a
-  rule-generated mutation of the `finistdevs` stem, not a literal entry.
+- `05-pepper/hash-command.sh` implements the "avant" pepper strategy
+  (cf. slide 2.16): the pepper is concatenated to the password *before*
+  hashing, `PBKDF2(password + pepper, salt)`, so `hashes.txt` stays a
+  plain `-m 12100` entry (64-byte PBKDF2 digest, same as `04-salt/`).
+  `05-pepper/pepper.secret` is a fixed `openssl rand -hex 32` value, used
+  as a literal text suffix (not hex-decoded) so it can be appended as-is
+  to dictionary words.
+- hashcat has no mode for "PBKDF2 then HMAC with an external key" (the
+  "après" strategy), which is why this demo uses "avant" instead: it's
+  mathematically equivalent to what `-m 12100` already computes, so no
+  custom script or hashcat plugin is needed. `crack-with-pepper.sh`
+  appends the pepper to every line of `../example.dict` (`sed`, into a
+  temp file cleaned up via `trap`) and reruns the exact same
+  `hashcat -m 12100` attack as `crack-hashes.sh`, at full GPU speed,
+  against the same standard dictionary as every other demo. "Après"
+  remains the OWASP/NIST-recommended strategy in real systems (it avoids a
+  pepper effectively just extending/strengthening a weak password) — this
+  tradeoff is explained in the slide's speaker note.
+- `custom.dict` lives at the repo root (not inside a single demo
+  directory) because it's reused: by `04-salt/mutation-crack.sh` for the
+  `gina`/`finistdevs29` mutation-rule demo. It holds words invented for
+  this repo specifically, so they're guaranteed absent from
+  `example.dict` — the point of that demo. Don't add `finistdevs29` itself
+  to `custom.dict`: it must stay a rule-generated mutation of the
+  `finistdevs` stem, not a literal entry.
 
 ## Scope / ethics
 

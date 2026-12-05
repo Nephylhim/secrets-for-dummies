@@ -46,11 +46,12 @@ hashes with a random salt per entry (PBKDF2-HMAC-SHA512, like `03-pbkdf2/`)
 and additionally has a `mutation` recipe demonstrating a dictionary +
 hashcat rule-file attack against one of its users (`gina`, password
 `finistdevs29`) who resists both brute force and a plain dictionary.
-`05-pepper/` additionally signs each salted hash with
-`HMAC-SHA256(pepper, pbkdf2_hash)`: its `crack` recipe (no pepper) never
-cracks anything, while its `crack-with-pepper` recipe — a Python script,
-since hashcat has no mode for this construction — cracks all 6 in seconds,
-showing a pepper only helps as long as it isn't leaked alongside the hashes.
+`05-pepper/` additionally concatenates a pepper to the password *before*
+hashing (`PBKDF2(password + pepper, salt)`, the "avant" strategy): its
+`crack` recipe (no pepper) never cracks anything, while its
+`crack-with-pepper` recipe appends the pepper to the same dictionary and
+reruns hashcat, cracking all 6 in ~2 min at full GPU speed — showing a
+pepper only helps as long as it isn't leaked alongside the hashes.
 
 Two passwords (`finistdev`, 9 chars, and `finistdevs29`, 12 chars) are
 intentionally never cracked by the MD5/dictionary demos: they're past the
