@@ -410,13 +410,13 @@ Démo live (`02-sha512/`).
     [SHA-256], [22,0 milliards],
     [SHA-512], [7,5 milliards],
     [PBKDF2-SHA512 (220 000 it.)], [≈ 14 000],
-    [bcrypt (coût 5)], [184 000],
+    [bcrypt (coût 10)], [≈ 5 750],
     [Argon2id], [non mesuré (mémoire élevée : GPU peu efficace)],
   )
 ]
 
 #v(0.2em)
-#text(size: 0.65em)[PBKDF2 : mesuré à 999 itérations (3,1 M/s), ramené à 220 000 itérations (÷ 220). Plus c'est lent pour l'attaquant, mieux c'est.]
+#text(size: 0.65em)[PBKDF2 : mesuré à 999 itérations (3,1 M/s), ramené à 220 000 itérations (÷ 220). bcrypt : mesuré au coût 5 (184 kH/s), ramené au coût 10 recommandé OWASP (÷ 32, un coût de plus double le travail). Plus c'est lent pour l'attaquant, mieux c'est.]
 
 #v(1fr)
 #text(size: 14pt)[Source : #link("https://gist.github.com/Chick3nman/32e662a5bb63bc4f51b847bb422222fd")[benchmark hashcat v6.2.6, RTX 4090]]
@@ -605,15 +605,15 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
     stroke: 1.5pt + black,
     fill: (_, y) => if y == 0 { dy-yellow } else { white },
     align: left,
-    [Mot de passe], [MD5], [PBKDF2-SHA512 (220 000 it.)], [bcrypt (coût 5)],
-    [8 minuscules], [≈ 1,3 seconde], [≈ 170 jours], [≈ 13 jours],
-    [8 caractères imprimables], [≈ 11 heures], [≈ 15 000 ans], [≈ 1 140 ans],
-    [12 caractères imprimables], [≈ 104 000 ans], [≈ 1 200 milliards d'années], [≈ 93 milliards d'années],
+    [Mot de passe], [MD5], [PBKDF2-SHA512 (220 000 it.)], [bcrypt (coût 10)],
+    [8 minuscules], [≈ 1,3 seconde], [≈ 170 jours], [≈ 420 jours],
+    [8 caractères imprimables], [≈ 11 heures], [≈ 15 000 ans], [≈ 36 500 ans],
+    [12 caractères imprimables], [≈ 104 000 ans], [≈ 1 200 milliards d'années], [≈ 2 980 milliards d'années],
   )
 ]
 
 #v(0.2em)
-#text(size: 0.7em)[Calcul : nombre de combinaisons ÷ vitesse d'une RTX 4090 (MD5 : 164 GH/s, PBKDF2-SHA512 : ≈ 14 000 essais/s, bcrypt coût 5 : 184 kH/s). Un coût de 10 est 32 fois plus lent.]
+#text(size: 0.7em)[Calcul : nombre de combinaisons ÷ vitesse d'une RTX 4090 (MD5 : 164 GH/s, PBKDF2-SHA512 : ≈ 14 000 essais/s, bcrypt coût 10 : ≈ 5 750 essais/s, déduit du coût 5 mesuré ÷ 32).]
 
 #v(1fr)
 #text(size: 14pt)[Vitesses : #link("https://gist.github.com/Chick3nman/32e662a5bb63bc4f51b847bb422222fd")[benchmark hashcat v6.2.6 sur RTX 4090]]
