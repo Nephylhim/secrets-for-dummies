@@ -110,7 +110,7 @@ Cracked plaintexts are written to `cracked.txt` (dictionary attack) or
   it's outside `bruteforce-crack.sh`'s mask (length 1-8) and will never be
   cracked by either demo script — each extra character multiplies the
   brute-force keyspace by 36 (`36^9 ≈ 1.02*10^14` vs `36^8 ≈ 2.82*10^12`),
-  which is the point (ties into slide 2.9, entropy vs length). Measured:
+  which is the point (ties into slide 2.10, entropy vs length). Measured:
   isolating just this hash, `-d 1 -O` cracks it in ~7m14s at ~83 GH/s —
   too slow to demo live, so don't raise `--increment-max` for the live talk.
 

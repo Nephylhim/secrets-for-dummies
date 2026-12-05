@@ -513,7 +513,35 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
   Lancer `just hash` dans `04-salt/` (sel tiré avec `openssl rand`), puis `just crack`. Sans sel, les 3 « password » auraient eu le même hash.
 ]
 
-== 2.8 - Les mots de passe les plus courants
+== 2.8 - Règles de mutation hashcat
+
+- hashcat applique des *règles* (ex. *best64.rule*, fourni avec hashcat) : une ligne = une suite d'opérations appliquée à chaque mot du dictionnaire
+
+#v(0.3em)
+#align(center)[
+  #table(
+    columns: 3,
+    inset: 0.4em,
+    stroke: 1.5pt + black,
+    fill: (_, y) => if y == 0 { dy-yellow } else { white },
+    align: left,
+    [mot de passe], [règle hashcat], [résultat],
+    mono[soleil], mono[c], mono[Soleil],
+    mono[soleil], mono[c so0], mono[S0leil],
+    mono[soleil], mono[\$2 \$0 \$2 \$4], mono[soleil2024],
+    mono[soleil], mono[c \$!], mono[Soleil!],
+    mono[password], mono[\$1], mono[password1],
+    mono[password], mono[c sa\@ so0], mono[P\@ssw0rd],
+  )
+]
+
+#text(size: 14pt)[Mutations de la slide précédente, obtenues avec #mono(size: 1em)[c] (capitalise), #mono(size: 1em)[so0]/#mono(size: 1em)[sa\@] (substitution « leet »), #mono(size: 1em)[\$x] (ajoute x). Source : #link("https://github.com/hashcat/hashcat/blob/v6.2.6/rules/best64.rule")[best64.rule, dépôt hashcat] — installé par le paquet `hashcat` (`/usr/share/hashcat/rules/best64.rule`)]
+
+#speaker-note[
+  hashcat : #mono(size: 1em)[-r /usr/share/hashcat/rules/best64.rule]. D'autres fichiers sont fournis : generated.rule (plus exhaustif, plus lent), rockyou-30000.rule (entraîné sur la fuite RockYou).
+]
+
+== 2.9 - Les mots de passe les plus courants
 
 - Un dictionnaire n'est pas théorique : les mots de passe réels sont *très prévisibles*
 - Top 10 mondial 2025 (NordPass ; la liste SecLists 2025 est quasi identique) :
@@ -538,7 +566,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
 #v(1fr)
 #text(size: 12pt)[Sources : NordPass 2025 (via #link("https://devolutions.net/blog/most-common-passwords-of-2025-the-more-things-change-the-more-they-stay-the-same/")[Devolutions]) ; #link("https://github.com/danielmiessler/SecLists/blob/master/Passwords/Common-Credentials/2025-199_most_used_passwords.txt")[SecLists, 2025-199_most_used_passwords] ; RockYou : #link("https://en.wikipedia.org/wiki/RockYou")[Wikipedia] (fuite de décembre 2009, plus de 32 M de comptes) et #link("https://md5hashonline.com/most-common-passwords/")[md5hashonline.com] (classement)]
 
-== 2.9 - Force brute et entropie
+== 2.10 - Force brute et entropie
 
 - Sans dictionnaire : on teste *toutes* les combinaisons. Le temps dépend de l'*alphabet* et surtout de la *longueur*
 - Chaque caractère de plus multiplie le temps par la taille de l'alphabet
@@ -565,7 +593,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
 #v(1fr)
 #text(size: 14pt)[Vitesses : #link("https://gist.github.com/Chick3nman/32e662a5bb63bc4f51b847bb422222fd")[benchmark hashcat v6.2.6 sur RTX 4090]]
 
-== 2.10 - Longueur plutôt que complexité
+== 2.11 - Longueur plutôt que complexité
 
 #align(center)[
   #move(dy: -24pt, image("rsc/xkcd-936-password-strength.png", height: 370pt))
@@ -577,7 +605,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
   Une phrase de passe de plusieurs mots aléatoires est plus facile à retenir et plus longue qu'un mot court avec des substitutions (P\@ssw0rd), donc plus résistante à la force brute.
 ]
 
-== 2.11 - Poivre
+== 2.12 - Poivre
 
 - Secret *commun* à tous les utilisateurs, *jamais stocké avec la BDD*
 - Comme le sel, il est ajouté au mot de passe avant le hash, mais *il reste secret*
@@ -604,7 +632,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
   #mono(size: 0.8em)[hash(mot de passe + sel + poivre)]
 ]
 
-== 2.12 - Poivre : où le stocker ?
+== 2.13 - Poivre : où le stocker ?
 
 - Secret *commun*, jamais stocké avec la BDD
 - Où le stocker ? *Du plus au moins recommandé* :
@@ -630,7 +658,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
 #v(1fr)
 #text(size: 14pt)[Sources : #link("https://pages.nist.gov/800-63-4/sp800-63b.html")[NIST SP 800-63B-4] (secret « SHOULD » en HSM/TEE), #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[OWASP] (vault ou HSM)]
 
-== 2.13 - HMAC
+== 2.14 - HMAC
 
 - *HMAC(clé, message)* : un hash qui mélange le message avec une *clé secrète*
 - Même clé + même message → même résultat (fonction pure), mais sans la clé, impossible de le recalculer
@@ -653,7 +681,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
   #mono(size: 0.7em)[HMAC-SHA256("alice", clé) = 9c1f…]
 ]
 
-== 2.14 - Poivre : quelle stratégie ?
+== 2.15 - Poivre : quelle stratégie ?
 
 #set text(size: 0.95em)
 Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
@@ -701,7 +729,7 @@ Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
   La rotation « directe » du chiffrement du hash (ParagonIE) est ma déduction : on déchiffre avec l'ancienne clé et on rechiffre avec la nouvelle, sans connaître le mot de passe. À valider avant de l'affirmer.
 ]
 
-== 2.15 - Comparaison en temps constant
+== 2.16 - Comparaison en temps constant
 
 - Comparer deux hashs avec `==` s'arrête au *premier octet différent* : le temps de réponse fuit de l'information (*timing attack*)
 - Utiliser une comparaison *en temps constant*
@@ -717,7 +745,7 @@ Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
   )
 ]
 
-== 2.16 - Migrer d'anciens hashs
+== 2.17 - Migrer d'anciens hashs
 
 - Cas réel : une BDD en MD5 ou SHA-1, qu'on veut faire passer à Argon2id
 - On ne peut pas convertir un hash : il faut le mot de passe en clair
@@ -734,7 +762,7 @@ Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
 #v(1fr)
 #text(size: 14pt)[Source : OWASP, #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[_Password Storage Cheat Sheet_] (Upgrading Legacy Hashes)]
 
-== 2.17 - Attaques en ligne et hors ligne
+== 2.18 - Attaques en ligne et hors ligne
 
 - *Hors ligne* : l'attaquant a la BDD et teste à l'infini sur son GPU : seul le hash lent protège
 - *En ligne* : l'attaquant passe par le formulaire de connexion, et on peut le freiner
@@ -742,7 +770,7 @@ Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
   - *MFA* : un mot de passe volé ne suffit plus
   - Détecter le *credential stuffing* (mots de passe réutilisés issus d'autres fuites)
 
-== 2.18 - Refuser les mots de passe déjà fuités
+== 2.19 - Refuser les mots de passe déjà fuités
 
 - *Pwned Passwords* (HIBP) : des centaines de millions de mots de passe issus de fuites, interrogeables par API
 - *k-anonymity* : on envoie seulement les *5 premiers caractères* du SHA-1, jamais le mot de passe
@@ -766,7 +794,7 @@ Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
 #v(1fr)
 #text(size: 14pt)[Source : #link("https://haveibeenpwned.com/API/v3#PwnedPasswords")[haveibeenpwned.com/API/v3]]
 
-== 2.19 - Les bons exemples
+== 2.20 - Les bons exemples
 
 - Suivre l'*OWASP Password Storage Cheat Sheet*
 - Ne pas inventer sa propre crypto
