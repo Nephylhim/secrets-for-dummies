@@ -681,15 +681,15 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 == 2.16 - Poivre : quelle stratégie ?
 
 #[
-  #set text(size: 0.7em)
+  #set text(size: 0.76em)
   Deux façons d'utiliser le poivre (OWASP), avec PBKDF2-HMAC-SHA512 en exemple :
 
   #v(0.3em)
   #let flow(label, ..steps) = {
-    grid(
-      columns: (3.5em, 1fr),
-      align: horizon + left,
-      text(weight: "bold")[#label],
+    stack(
+      dir: ttb,
+      spacing: 0.2em,
+      text(weight: "bold", size: 1.1em)[#label],
       {
         let items = ()
         for (i, s) in steps.pos().enumerate() {
@@ -701,9 +701,9 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
     )
   }
   #flow([Avant], tbox[mot de passe + *poivre*], tbox[PBKDF2-HMAC-SHA512], tbox(fill: dy-yellow)[hash stocké])
-  #v(0.5em)
-  #flow([Après], tbox[mot de passe], tbox[PBKDF2-HMAC-SHA512], tbox[HMAC-SHA256(*poivre*, hash)], tbox(fill: dy-yellow)[hash stocké])
   #v(0.4em)
+  #flow([Après], tbox[mot de passe], tbox[PBKDF2-HMAC-SHA512], tbox[HMAC-SHA256(*poivre*, hash)], tbox(fill: dy-yellow)[hash stocké])
+  #v(0.3em)
   - *Avant* : le poivre est collé au mot de passe, comme un sel secret
   - *Après* : on hache normalement, puis on « signe » le hash avec un HMAC (vu juste avant) dont la clé est le poivre
   - À la connexion, on refait exactement le même calcul et on compare
