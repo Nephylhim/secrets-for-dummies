@@ -666,14 +666,12 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #v(0.3em)
 #align(center)[
   #grid(
-    columns: (auto, auto, auto, auto, auto),
+    columns: (auto, auto, auto),
     column-gutter: 0.8em,
     align: horizon + center,
-    tbox[#mono[message]],
-    text(size: 1.2em, weight: "black")[+],
-    tbox(fill: dy-yellow)[#mono[clé secrète]],
-    text(size: 1.2em, weight: "black")[→],
-    box(fill: dy-yellow, stroke: 3pt + black, inset: 0.6em, text(weight: "black")[HMAC]),
+    box(stroke: 3pt + black, inset: 0.6em, text(weight: "black")[HMAC(#mono[message] + #mono[clé secrète])]),
+    arrow,
+    tbox(fill: dy-yellow)[#mono[hash]],
   )
 
   #v(0.3em)
@@ -683,13 +681,13 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 == 2.16 - Poivre : quelle stratégie ?
 
 #[
-  #set text(size: 0.75em)
-  Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
+  #set text(size: 0.6em)
+  Deux façons d'utiliser le poivre (OWASP), avec PBKDF2-HMAC-SHA512 en exemple :
 
   #v(0.3em)
   #let flow(label, ..steps) = {
     grid(
-      columns: (4.5em, 1fr),
+      columns: (3.5em, 1fr),
       align: horizon + left,
       text(weight: "bold")[#label],
       {
@@ -698,13 +696,13 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
           if i > 0 { items.push(arrow) }
           items.push(s)
         }
-        stack(dir: ltr, spacing: 0.5em, ..items.map(x => box(x)))
+        stack(dir: ltr, spacing: 0.35em, ..items.map(x => box(x)))
       },
     )
   }
-  #flow([Avant], tbox[mot de passe + *poivre*], tbox[PBKDF2], tbox(fill: dy-yellow)[hash stocké])
+  #flow([Avant], tbox[mot de passe + *poivre*], tbox[PBKDF2-HMAC-SHA512], tbox(fill: dy-yellow)[hash stocké])
   #v(0.5em)
-  #flow([Après], tbox[mot de passe], tbox[PBKDF2], tbox[HMAC(*poivre*, hash)], tbox(fill: dy-yellow)[hash stocké])
+  #flow([Après], tbox[mot de passe], tbox[PBKDF2-HMAC-SHA512], tbox[HMAC-SHA256(*poivre*, hash)], tbox(fill: dy-yellow)[hash stocké])
   #v(0.4em)
   - *Avant* : le poivre est collé au mot de passe, comme un sel secret
   - *Après* : on hache normalement, puis on « signe » le hash avec un HMAC (vu juste avant) dont la clé est le poivre
