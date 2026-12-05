@@ -471,6 +471,23 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
   #text(size: 0.75em)[Même mot de passe, hashs différents]
 ]
 
+== 2.7 - Attaque : dictionnaire et mutations
+
+- Le sel bloque les rainbow tables, mais pas un attaquant qui *teste des mots de passe probables*
+- *Dictionnaire* : liste de mots de passe courants (issus de fuites, mots usuels)
+- *Dictionnaire + mutations* : règles de transformation appliquées à chaque mot
+
+#v(0.3em)
+#align(center)[
+  #db-table(
+    [Dictionnaire], [Mutations testées],
+    mono[password], mono[P\@ssw0rd · password1 · Password!],
+    mono[soleil], mono[S0leil · soleil2024 · Soleil!],
+  )
+
+  #text(size: 0.75em)[hashcat : #mono(size: 1em)[-a 0] (dictionnaire), #mono(size: 1em)[-r] (règles de mutation)]
+]
+
 == Démo : sel
 
 Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents. Le sel n'empêche pas hashcat de les retrouver un par un avec un dictionnaire (mode 1720).
@@ -494,23 +511,6 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
 
 #speaker-note[
   Lancer `just hash` dans `04-salt/` (sel tiré avec `openssl rand`), puis `just crack`. Sans sel, les 3 « password » auraient eu le même hash.
-]
-
-== 2.7 - Attaque : dictionnaire et mutations
-
-- Le sel bloque les rainbow tables, mais pas un attaquant qui *teste des mots de passe probables*
-- *Dictionnaire* : liste de mots de passe courants (issus de fuites, mots usuels)
-- *Dictionnaire + mutations* : règles de transformation appliquées à chaque mot
-
-#v(0.3em)
-#align(center)[
-  #db-table(
-    [Dictionnaire], [Mutations testées],
-    mono[password], mono[P\@ssw0rd · password1 · Password!],
-    mono[soleil], mono[S0leil · soleil2024 · Soleil!],
-  )
-
-  #text(size: 0.75em)[hashcat : #mono(size: 1em)[-a 0] (dictionnaire), #mono(size: 1em)[-r] (règles de mutation)]
 ]
 
 == 2.8 - Les mots de passe les plus courants
