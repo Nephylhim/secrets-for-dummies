@@ -1,0 +1,13 @@
+default: hash crack
+
+# Generate salted hashes.txt (identical passwords, different salts)
+hash:
+    ./salt-command.sh
+
+# Crack hashes.txt with hashcat (mode 1720, sha512(salt.pass))
+crack:
+    ./crack-hashes.sh
+
+# Remove the cracked.txt output
+clean:
+    rm -f cracked.txt

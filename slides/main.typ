@@ -5,7 +5,7 @@
   aspect-ratio: "16-9",
   config-info(
     title: [Secrets pour les nuls],
-    subtitle: [Protéger des mots de passe, pas à pas],
+    subtitle: [Protéger des mots de passe, pas à pas (en les cassant)],
     author: [Thomas Coussot - Gabrielle Seng],
   ),
   ..if "notes" in sys.inputs { (config-common(show-notes-on-second-screen: right),) } else { () },
@@ -469,6 +469,31 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
   )
 
   #text(size: 0.75em)[Même mot de passe, hashs différents]
+]
+
+== Démo : sel
+
+Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents. Le sel n'empêche pas hashcat de les retrouver un par un avec un dictionnaire (mode 1720).
+
+#v(0.3em)
+#align(center)[
+  #table(
+    columns: 4,
+    inset: 0.4em,
+    stroke: 1.5pt + black,
+    fill: (_, y) => if y == 0 { dy-yellow } else { white },
+    align: left,
+    [login], [mot de passe], [sel], [sha512(sel + mdp), tronqué],
+    mono[alice], mono[password], mono[37ef8c5b], mono[d9afd5a304b43466…],
+    mono[bob], mono[password], mono[38fb2b96], mono[e6f6718e27c65e67…],
+    mono[carol], mono[password], mono[91539244], mono[a04c32fa7f90c7a9…],
+    mono[dave], mono[letmein], mono[d6e9eefd], mono[55b83dff688673ed…],
+    mono[erin], mono[letmein], mono[8c837d21], mono[fd7cd1ebc340b1c3…],
+  )
+]
+
+#speaker-note[
+  Lancer `just hash` dans `04-salt/` (sel tiré avec `openssl rand`), puis `just crack`. Sans sel, les 3 « password » auraient eu le même hash.
 ]
 
 == 2.7 - Attaque : dictionnaire et mutations
