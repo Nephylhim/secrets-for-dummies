@@ -1,7 +1,5 @@
 # TODO
 
-- Slide lien vers projet github
-- Slide QR Code vers le PDF des slides
 - Petite mention "N'hésitez pas à m'interrompre" ?
 - Présenter *bcrypt* puis *Argon2id* après PBKDF2 (slide « Hash lent »), avec leurs paramètres (OWASP : Argon2id 19 Mio / 2 itérations / 1 ; bcrypt coût ≥ 10)
   - Ces slides citent déjà bcrypt/Argon2id (vitesses 2.4, entropie 2.11, migration 2.18, bons exemples 2.21, note Spring Security) : les présenter avant ou accepter la mention. Argon2id reste « non mesuré » (à mesurer avec `hashcat -b`)

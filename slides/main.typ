@@ -880,3 +880,17 @@ Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
 
 #v(1fr)
 #text(size: 12pt)[Icônes : #link("https://openmoji.org")[OpenMoji], licence CC BY-SA 4.0]
+
+== Télécharger les slides et projet Github
+
+#align(center + horizon)[
+  #link("https://github.com/Nephylhim/secrets-for-dummies")
+
+  #grid(
+    columns: 2,
+    column-gutter: 2em,
+    align: horizon,
+    image("youvebeenrickrolled.png", height: 70%),
+    image("qrcode_lien_github.png", height: 70%),
+  )
+]
