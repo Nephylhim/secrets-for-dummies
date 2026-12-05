@@ -755,6 +755,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   - #mono(size: 1em)[just crack-with-pepper] (poivre volé *aussi*) : ✓ 6/6 en~2 min (hashcat, même dictionnaire que les autres démos)
 ]
 
+#v(1fr)
 #text(size: 10pt, style: "italic")[Note : « avant » utilisé ici (pas « après », pourtant recommandé, cf. 2.16) car hashcat n'a aucun mode pour attaquer nativement un hash signé par un HMAC externe.]
 
 #speaker-note[
