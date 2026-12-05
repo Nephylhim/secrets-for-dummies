@@ -490,7 +490,7 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
 
 == Démo : sel
 
-Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents. Le sel n'empêche pas hashcat de les retrouver un par un avec un dictionnaire (mode 1720).
+Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents. Le sel n'empêche pas hashcat de les retrouver un par un avec un dictionnaire (mode 1720, #mono(size: 1em)[sha512(\$salt.\$pass)]).
 
 #v(0.3em)
 #align(center)[
