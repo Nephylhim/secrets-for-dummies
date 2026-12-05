@@ -41,22 +41,32 @@ runs `hash` + `crack` in order (requires
 `bruteforce` recipe for a hashcat mask attack (lowercase + digits, length
 1-8), run with `--potfile-disable` so its timing reflects a real brute
 force instead of reusing results from `crack`. Both MD5 scripts use
-`-d 1 -O` (GPU-only, optimized kernels) for best throughput.
+`-d 1 -O` (GPU-only, optimized kernels) for best throughput. `04-salt/`
+hashes with a random salt per entry (PBKDF2-HMAC-SHA512, like `03-pbkdf2/`)
+and additionally has `mutation-hash` / `mutation` recipes demonstrating a
+dictionary + hashcat rule-file attack against a password (`finistdevs29`)
+that resists both brute force and a plain dictionary.
 
-One password (`finistdev`, 9 chars) is intentionally never cracked by the
-MD5 demos: it's one character past the mask's length limit, and each extra
-character multiplies the brute-force search space by 36 — illustrating why
-password length matters more than it may seem.
+Two passwords (`finistdev`, 9 chars, and `finistdevs29`, 12 chars) are
+intentionally never cracked by the MD5/dictionary demos: they're past the
+mask's length limit, and each extra character multiplies the brute-force
+search space by 36 — illustrating why password length matters more than it
+may seem. `finistdevs29` is only cracked by `04-salt`'s dedicated
+mutation-rule demo (see below).
 
 ```bash
 cd 01-md5 && just
 cd 01-md5 && just bruteforce
 cd 02-sha512 && just
 cd 03-pbkdf2 && just
+cd 04-salt && just
+cd 04-salt && just mutation-hash && just mutation
 ```
 
-Cracked plaintexts are written to `cracked.txt` (dictionary attack) or
-`cracked-bruteforce.txt` (brute-force, `01-md5/` only) in each directory.
+Cracked plaintexts are written to `cracked.txt` (dictionary attack),
+`cracked-bruteforce.txt` (brute-force, `01-md5/` only) or
+`cracked-mutation.txt` (mutation-rule demo, `04-salt/` only) in each
+directory.
 
 ## Slides (`slides/`)
 
