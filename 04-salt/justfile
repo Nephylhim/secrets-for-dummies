@@ -1,13 +1,21 @@
 default: hash crack
 
-# Generate salted hashes.txt (identical passwords, different salts)
+# Generate salted hashes.txt (identical passwords, different salts, PBKDF2-HMAC-SHA512)
 hash:
     ./salt-command.sh
 
-# Crack hashes.txt with hashcat (mode 1720, sha512(salt.pass))
+# Crack hashes.txt with hashcat (mode 12100, PBKDF2-HMAC-SHA512 salted)
 crack:
     ./crack-hashes.sh
 
-# Remove the cracked.txt output
+# Hash "finistdevs29" with a random salt for the mutation-rule demo
+mutation-hash:
+    ./mutation-hash.sh
+
+# Crack it with best64.rule (fails) then rockyou-30000.rule (succeeds)
+mutation:
+    ./mutation-crack.sh
+
+# Remove the cracked.txt / cracked-mutation.txt outputs
 clean:
-    rm -f cracked.txt
+    rm -f cracked.txt cracked-mutation.txt
