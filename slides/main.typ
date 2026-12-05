@@ -702,7 +702,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   }
   #flow([Avant], tbox[mot de passe + *poivre*], tbox[PBKDF2-HMAC-SHA512], tbox(fill: dy-yellow)[hash stocké])
   #v(0.4em)
-  #flow([Après], tbox[mot de passe], tbox[PBKDF2-HMAC-SHA512], tbox[HMAC-SHA256(*poivre*, hash)], tbox(fill: dy-yellow)[hash stocké])
+  #flow([Après], tbox[mot de passe], tbox[PBKDF2-HMAC-SHA512], tbox[HMAC-SHA512(*poivre*, hash)], tbox(fill: dy-yellow)[hash stocké])
   #v(0.3em)
   - *Avant* : le poivre est collé au mot de passe, comme un sel secret
   - *Après* : on hache normalement, puis on « signe » le hash avec un HMAC (vu juste avant) dont la clé est le poivre
