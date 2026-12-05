@@ -657,6 +657,79 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   #mono(size: 0.8em)[hash(mot de passe + sel + poivre)]
 ]
 
+== 2.15 - HMAC
+
+- *HMAC(clé, message)* : un hash qui mélange le message avec une *clé secrète*
+- Même clé + même message → même résultat (fonction pure), mais sans la clé, impossible de le recalculer
+- C'est la brique de *PBKDF2* (qui répète un HMAC des milliers de fois) et l'outil du *poivre*
+
+#v(0.3em)
+#align(center)[
+  #grid(
+    columns: (auto, auto, auto, auto, auto),
+    column-gutter: 0.8em,
+    align: horizon + center,
+    tbox[#mono[message]],
+    text(size: 1.2em, weight: "black")[+],
+    tbox(fill: dy-yellow)[#mono[clé secrète]],
+    text(size: 1.2em, weight: "black")[→],
+    box(fill: dy-yellow, stroke: 3pt + black, inset: 0.6em, text(weight: "black")[HMAC]),
+  )
+
+  #v(0.3em)
+  #mono(size: 0.7em)[HMAC-SHA256("alice", clé) = 9c1f…]
+]
+
+== 2.16 - Poivre : quelle stratégie ?
+
+#[
+  #set text(size: 0.75em)
+  Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
+
+  #v(0.3em)
+  #let flow(label, ..steps) = {
+    grid(
+      columns: (4.5em, 1fr),
+      align: horizon + left,
+      text(weight: "bold")[#label],
+      {
+        let items = ()
+        for (i, s) in steps.pos().enumerate() {
+          if i > 0 { items.push(arrow) }
+          items.push(s)
+        }
+        stack(dir: ltr, spacing: 0.5em, ..items.map(x => box(x)))
+      },
+    )
+  }
+  #flow([Avant], tbox[mot de passe + *poivre*], tbox[PBKDF2], tbox(fill: dy-yellow)[hash stocké])
+  #v(0.5em)
+  #flow([Après], tbox[mot de passe], tbox[PBKDF2], tbox[HMAC(*poivre*, hash)], tbox(fill: dy-yellow)[hash stocké])
+  #v(0.4em)
+  - *Avant* : le poivre est collé au mot de passe, comme un sel secret
+  - *Après* : on hache normalement, puis on « signe » le hash avec un HMAC (vu juste avant) dont la clé est le poivre
+  - À la connexion, on refait exactement le même calcul et on compare
+  - NIST et OWASP : plutôt *après* ; ParagonIE : *chiffrer* le hash avec une clé
+  - Changer de poivre impose un reset des mots de passe (ou garder l'ancien et stocker une *version* à côté du hash)
+]
+
+#v(1fr)
+#text(size: 14pt)[Sources : #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[OWASP] (Peppering), #link("https://pages.nist.gov/800-63-4/sp800-63b.html")[NIST SP 800-63B-4], #link("https://paragonie.com/blog/2016/02/how-safely-store-password-in-2016")[ParagonIE]]
+
+#speaker-note[
+  *Avant ou après ?* Les deux sont sûrs s'ils sont bien implémentés, mais pas équivalents (raisonnement personnel, à partir d'OWASP et NIST, aucune source ne démontre qu'un est plus fort).
+
+  *Après (HMAC du hash), préféré* : le poivre est une clé, ce qui est le rôle du HMAC (NIST : « keyed hash or encryption » avec une clé secrète). On ajoute une couche sans toucher à l'algo de hash lent. On peut l'appliquer à une BDD existante sans connaître les mots de passe : `HMAC(poivre, hash_existant)`, utile en migration. Rotation à la connexion avec une version du poivre stockée. Seul compatible avec un HSM/KMS : la clé ne sort pas, on lui envoie le hash et il calcule le HMAC.
+
+  *Avant (poivre collé au mot de passe)* : impossible à ajouter sur l'existant (il faut attendre que chaque utilisateur se reconnecte). Dépend de la gestion des entrées de l'algo (ex : bcrypt tronque à 72 octets, un poivre ajouté après le mot de passe peut être coupé). Plus simple à coder.
+
+  *Argon2* (RFC 9106, §3.1) a un paramètre optionnel *K, « secret value »* en plus du sel : il entre dans le calcul de l'état initial avec le mot de passe, le sel et les paramètres. C'est un poivre natif, « avant » mais proprement séparé du mot de passe (pas de troncature ni de concaténation ambiguë). Il existe aussi X (associated data, non secret). À vérifier : les libs courantes (argon2-cffi, Spring Security, libsodium) n'exposent pas toujours K.
+
+  *HSM ou Argon2id, que favoriser ?* Ce n'est pas un choix exclusif : ils agissent à deux niveaux. Argon2id est le *hash du mot de passe* (indispensable, recommandé par OWASP). Le HSM protège la *clé du poivre* (défense en profondeur, optionnelle). On les combine : Argon2id d'abord, puis HMAC calculé par le HSM sur le hash (stratégie « après »). Le paramètre K d'Argon2 n'est nécessaire que sans HSM, car il oblige à sortir le poivre du HSM pour le passer à la lib. Ordre de priorité : 1) hash lent bien paramétré (Argon2id), 2) poivre « après » via HMAC, clé en HSM/KMS si disponible, sinon secret manager.
+
+  La rotation « directe » du chiffrement du hash (ParagonIE) est ma déduction : on déchiffre avec l'ancienne clé et on rechiffre avec la nouvelle, sans connaître le mot de passe. À valider avant de l'affirmer.
+]
+
 == Démo : poivre
 
 #text(size: 0.9em)[Démo live (`05-pepper/`) : mêmes utilisateurs/mots de passe que `04-salt/`, mais le poivre est concaténé #emph[avant] le mot de passe : #mono(size: 1em)[PBKDF2(mdp + poivre, sel)]. `pepper.secret` n'est *jamais* dans `hashes.txt`.]
@@ -695,8 +768,8 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 - Où le stocker ? *Du plus au moins recommandé* :
 
 #v(0.2em)
-#set text(size: 0.72em)
 #align(center)[
+  #set text(size: 0.72em)
   #table(
     columns: (auto, auto, 1fr),
     inset: 0.35em,
@@ -714,77 +787,6 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 
 #v(1fr)
 #text(size: 14pt)[Sources : #link("https://pages.nist.gov/800-63-4/sp800-63b.html")[NIST SP 800-63B-4] (secret « SHOULD » en HSM/TEE), #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[OWASP] (vault ou HSM)]
-
-== 2.15 - HMAC
-
-- *HMAC(clé, message)* : un hash qui mélange le message avec une *clé secrète*
-- Même clé + même message → même résultat (fonction pure), mais sans la clé, impossible de le recalculer
-- C'est la brique de *PBKDF2* (qui répète un HMAC des milliers de fois) et l'outil du *poivre*
-
-#v(0.3em)
-#align(center)[
-  #grid(
-    columns: (auto, auto, auto, auto, auto),
-    column-gutter: 0.8em,
-    align: horizon + center,
-    tbox[#mono[message]],
-    text(size: 1.2em, weight: "black")[+],
-    tbox(fill: dy-yellow)[#mono[clé secrète]],
-    text(size: 1.2em, weight: "black")[→],
-    box(fill: dy-yellow, stroke: 3pt + black, inset: 0.6em, text(weight: "black")[HMAC]),
-  )
-
-  #v(0.3em)
-  #mono(size: 0.7em)[HMAC-SHA256("alice", clé) = 9c1f…]
-]
-
-== 2.16 - Poivre : quelle stratégie ?
-
-#set text(size: 0.95em)
-Deux façons d'utiliser le poivre (OWASP), avec PBKDF2 en exemple :
-
-#v(0.3em)
-#let flow(label, ..steps) = {
-  grid(
-    columns: (4.5em, 1fr),
-    align: horizon + left,
-    text(weight: "bold")[#label],
-    {
-      let items = ()
-      for (i, s) in steps.pos().enumerate() {
-        if i > 0 { items.push(arrow) }
-        items.push(s)
-      }
-      stack(dir: ltr, spacing: 0.5em, ..items.map(x => box(x)))
-    },
-  )
-}
-#flow([Avant], tbox[mot de passe + *poivre*], tbox[PBKDF2], tbox(fill: dy-yellow)[hash stocké])
-#v(0.5em)
-#flow([Après], tbox[mot de passe], tbox[PBKDF2], tbox[HMAC(*poivre*, hash)], tbox(fill: dy-yellow)[hash stocké])
-#v(0.4em)
-- *Avant* : le poivre est collé au mot de passe, comme un sel secret
-- *Après* : on hache normalement, puis on « signe » le hash avec un HMAC (vu juste avant) dont la clé est le poivre
-- À la connexion, on refait exactement le même calcul et on compare
-- NIST et OWASP : plutôt *après* ; ParagonIE : *chiffrer* le hash avec une clé
-- Changer de poivre impose un reset des mots de passe (ou garder l'ancien et stocker une *version* à côté du hash)
-
-#v(1fr)
-#text(size: 14pt)[Sources : #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[OWASP] (Peppering), #link("https://pages.nist.gov/800-63-4/sp800-63b.html")[NIST SP 800-63B-4], #link("https://paragonie.com/blog/2016/02/how-safely-store-password-in-2016")[ParagonIE]]
-
-#speaker-note[
-  *Avant ou après ?* Les deux sont sûrs s'ils sont bien implémentés, mais pas équivalents (raisonnement personnel, à partir d'OWASP et NIST, aucune source ne démontre qu'un est plus fort).
-
-  *Après (HMAC du hash), préféré* : le poivre est une clé, ce qui est le rôle du HMAC (NIST : « keyed hash or encryption » avec une clé secrète). On ajoute une couche sans toucher à l'algo de hash lent. On peut l'appliquer à une BDD existante sans connaître les mots de passe : `HMAC(poivre, hash_existant)`, utile en migration. Rotation à la connexion avec une version du poivre stockée. Seul compatible avec un HSM/KMS : la clé ne sort pas, on lui envoie le hash et il calcule le HMAC.
-
-  *Avant (poivre collé au mot de passe)* : impossible à ajouter sur l'existant (il faut attendre que chaque utilisateur se reconnecte). Dépend de la gestion des entrées de l'algo (ex : bcrypt tronque à 72 octets, un poivre ajouté après le mot de passe peut être coupé). Plus simple à coder.
-
-  *Argon2* (RFC 9106, §3.1) a un paramètre optionnel *K, « secret value »* en plus du sel : il entre dans le calcul de l'état initial avec le mot de passe, le sel et les paramètres. C'est un poivre natif, « avant » mais proprement séparé du mot de passe (pas de troncature ni de concaténation ambiguë). Il existe aussi X (associated data, non secret). À vérifier : les libs courantes (argon2-cffi, Spring Security, libsodium) n'exposent pas toujours K.
-
-  *HSM ou Argon2id, que favoriser ?* Ce n'est pas un choix exclusif : ils agissent à deux niveaux. Argon2id est le *hash du mot de passe* (indispensable, recommandé par OWASP). Le HSM protège la *clé du poivre* (défense en profondeur, optionnelle). On les combine : Argon2id d'abord, puis HMAC calculé par le HSM sur le hash (stratégie « après »). Le paramètre K d'Argon2 n'est nécessaire que sans HSM, car il oblige à sortir le poivre du HSM pour le passer à la lib. Ordre de priorité : 1) hash lent bien paramétré (Argon2id), 2) poivre « après » via HMAC, clé en HSM/KMS si disponible, sinon secret manager.
-
-  La rotation « directe » du chiffrement du hash (ParagonIE) est ma déduction : on déchiffre avec l'ancienne clé et on rechiffre avec la nouvelle, sans connaître le mot de passe. À valider avant de l'affirmer.
-]
 
 == 2.17 - Comparaison en temps constant
 
