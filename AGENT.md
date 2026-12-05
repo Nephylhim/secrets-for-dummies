@@ -10,7 +10,17 @@ against `example.dict`.
 
 Layout:
 - `passwords.txt` — plaintext sample passwords used as input.
-- `example.dict` — dictionary/wordlist used for cracking attempts.
+- `example.dict` — full dictionary/wordlist (128k entries) used for hashcat
+  dictionary attacks.
+- `common.dict` — small curated list (~50 entries) of well-known common
+  passwords, shared by demos that need a fast *non*-hashcat dictionary
+  (currently `05-pepper/crack-with-pepper.sh`, a pure-Python script: `hashlib.pbkdf2_hmac`
+  runs at ~10 H/s, far too slow to iterate all of `example.dict` live).
+- `custom.dict` — small list of project-specific words that would never
+  appear in a real breach corpus (currently just `finistdevs`, the stem of
+  `finistdevs29`), used where a demo needs a *guaranteed-absent-from-
+  example.dict* word as a mutation-rule base (currently
+  `04-salt/mutation-crack.sh`).
 - `01-md5/` — MD5 hashing (`hash-command.sh`) and cracking: dictionary attack
   (`crack-hashes.sh`, mode `-m 0`) and brute-force mask attack
   (`bruteforce-crack.sh`, mode `-m 0 -a 3`, charset `?l?d`, length 1-8).
@@ -25,21 +35,21 @@ Layout:
   different hashes but the salt alone doesn't stop a dictionary attack
   against most entries. One entry (`gina` / `finistdevs29`) is intentionally
   not cracked by that dictionary attack; `mutation-crack.sh` cracks it with
-  a dedicated one-word dictionary (`finistdevs.dict`) plus a hashcat rule
+  `../custom.dict` (the one-word `finistdevs` stem) plus a hashcat rule
   file instead, showing `best64.rule` fails (no `$2 $9` rule) but
   `rockyou-30000.rule` succeeds.
 - `05-pepper/` — same salted PBKDF2-HMAC-SHA512 as `04-salt/` (6 users, no
   `gina`), but each stored hash is additionally wrapped with
   `HMAC-SHA256(pepper, pbkdf2_hash)` (the "après" strategy, cf. slide
   2.16) using a fixed demo secret, `pepper.secret`. `crack-hashes.sh` runs
-  the usual `-m 12100` dictionary attack *without* the pepper and never
-  cracks anything (0/6, cryptographically impossible: hashcat mode 12100
-  can only verify plain PBKDF2 output, not an HMAC wrapping it).
-  `crack-with-pepper.sh` is a plain Python script (no hashcat mode exists
-  for this construction) that reads `pepper.secret` and recomputes the
-  HMAC for each candidate in a small `common.dict`, cracking all 6 in
-  seconds — showing a pepper only helps if it's never exposed alongside
-  the hash dump.
+  the usual `-m 12100` dictionary attack against `../example.dict`
+  *without* the pepper and never cracks anything (0/6, cryptographically
+  impossible: hashcat mode 12100 can only verify plain PBKDF2 output, not
+  an HMAC wrapping it). `crack-with-pepper.sh` is a plain Python script (no
+  hashcat mode exists for this construction) that reads `pepper.secret` and
+  recomputes the HMAC for each candidate in `../common.dict`, cracking all
+  6 in seconds — showing a pepper only helps if it's never exposed
+  alongside the hash dump.
 
 Each `*/hashes.txt` file is generated output, not hand-written; regenerate it
 by re-running the corresponding `hash-command.sh` script (`01-md5/`,
@@ -160,7 +170,7 @@ directory.
   `04-salt/hash-command.sh` assigns it to a 7th user (`gina`), so
   `04-salt/crack-hashes.sh`'s dictionary attack cracks the other 6 but
   leaves `gina` uncracked. It's only cracked by `04-salt/mutation-crack.sh`,
-  which combines the dedicated one-word `04-salt/finistdevs.dict` with a
+  which combines `../custom.dict` (the one-word `finistdevs` stem) with a
   hashcat rule file to append the `29` suffix — demonstrating
   dictionary+mutation attacks against a salted, slow-hashed (PBKDF2)
   password that resists both brute force and a plain dictionary alone.
@@ -174,7 +184,7 @@ directory.
   any `finistdevs` + rule candidate, so only `gina` gets cracked — showing
   the attack doesn't need to isolate a single hash to be viable.
 - `04-salt/mutation-crack.sh` passes `-d 1 -S`: with only one dictionary
-  word (`finistdevs.dict`) multiplied by a rule file, the keyspace is too
+  word (`../custom.dict`) multiplied by a rule file, the keyspace is too
   small to fill the GPU's usual parallelism (hashcat warns about this
   itself); `-S` (host-side candidate generation) trades per-candidate
   latency for keeping the GPU fed, which hashcat's own output recommends
@@ -193,9 +203,19 @@ directory.
 - hashcat has no mode for "PBKDF2 then HMAC with an external key", so
   `05-pepper/crack-with-pepper.sh` is a plain Python script instead of
   another hashcat invocation. Pure-Python PBKDF2 is far slower than
-  hashcat's GPU kernels (~10 H/s vs several thousand H/s), so it uses a
-  dedicated small `common.dict` (~50 common passwords) rather than the
+  hashcat's GPU kernels (~10 H/s vs several thousand H/s), so it uses the
+  shared, small `common.dict` (~50 common passwords) rather than the
   full `example.dict`, keeping the live demo to a few seconds.
+- `common.dict` and `custom.dict` live at the repo root (not inside a
+  single demo directory) because both are reused across directories:
+  `common.dict` by `05-pepper/crack-with-pepper.sh`, `custom.dict` by
+  `04-salt/mutation-crack.sh`. Keep them separate rather than merging:
+  `common.dict` holds real, well-known passwords (plausible in any
+  breach-derived wordlist), while `custom.dict` holds words invented for
+  this repo specifically (so they're guaranteed absent from
+  `example.dict`, which is the point of `04-salt/mutation-crack.sh`'s
+  demo). Don't add `finistdevs29` itself to `custom.dict`: it must stay a
+  rule-generated mutation of the `finistdevs` stem, not a literal entry.
 
 ## Scope / ethics
 
