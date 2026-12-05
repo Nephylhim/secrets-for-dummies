@@ -490,13 +490,13 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
 
 == Démo : sel
 
-Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents malgré le même algorithme lent (PBKDF2-HMAC-SHA512, 220 000 itérations, cf. 2.4). Le sel n'empêche pas hashcat de les retrouver un par un avec un dictionnaire (mode 12100).
+Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents malgré le même algorithme lent (PBKDF2-HMAC-SHA512, 220 000 itérations, cf. 2.4). Dictionnaire (mode 12100) : retrouve la plupart, sauf gina, absente du dictionnaire.
 
-#v(0.3em)
+#v(0.2em)
 #align(center)[
   #table(
     columns: 4,
-    inset: 0.4em,
+    inset: 0.3em,
     stroke: 1.5pt + black,
     fill: (_, y) => if y == 0 { dy-yellow } else { white },
     align: left,
@@ -506,11 +506,12 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
     mono(size: 0.6em)[carol], mono(size: 0.6em)[password], mono(size: 0.6em)[821df4cfcf3d715d], mono(size: 0.6em)[QdLiyupKxYHOdll3vE9Nzf…],
     mono(size: 0.6em)[dave], mono(size: 0.6em)[letmein], mono(size: 0.6em)[d2f86d204d0e3859], mono(size: 0.6em)[lQhifqW6nPv1xbCC7YDgy6…],
     mono(size: 0.6em)[erin], mono(size: 0.6em)[letmein], mono(size: 0.6em)[e4441351008d9dec], mono(size: 0.6em)[l8LIwftNtSQr+rSTtkt0y1…],
+    mono(size: 0.6em)[gina], mono(size: 0.6em)[finistdevs29], mono(size: 0.6em)[61916ecab0c27aed], mono(size: 0.6em)[bBFdHiVwqCqOOEBu1Adl/h…],
   )
 ]
 
 #speaker-note[
-  Lancer `just hash` dans `04-salt/` (sel tiré avec `openssl rand`), puis `just crack`. Sans sel, les 3 « password » auraient eu le même hash. Plus lent à casser que la démo SHA-512 (~2 min pour 6 hashs au lieu d'instantané), à cause de PBKDF2 : le sel et le hash lent se cumulent, mais aucun des deux seul n'aurait suffi.
+  Lancer `just hash` dans `04-salt/` (sel tiré avec `openssl rand`), puis `just crack`. Sans sel, les 3 « password » auraient eu le même hash. Plus lent à casser que la démo SHA-512 (~2 min pour 7 hashs au lieu d'instantané), à cause de PBKDF2 : le sel et le hash lent se cumulent, mais aucun des deux seul n'aurait suffi. gina (finistdevs29) reste non cassée : voir la démo de règles de mutation plus loin.
 ]
 
 == 2.8 - Règles de mutation hashcat
@@ -543,7 +544,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
 
 == Démo : règles de mutation
 
-Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `finistdevs29` = le mot `finistdevs` (nouveau dictionnaire dédié) + un suffixe `29` prévisible — salé et hashé en PBKDF2 comme la démo précédente.
+Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29`, slide précédente) a résisté au dictionnaire seul. `finistdevs29` = le mot `finistdevs` (nouveau dictionnaire dédié) + un suffixe `29` prévisible.
 
 #v(0.3em)
 #align(center)[

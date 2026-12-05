@@ -8,11 +8,7 @@ hash:
 crack:
     ./crack-hashes.sh
 
-# Hash "finistdevs29" with a random salt for the mutation-rule demo
-mutation-hash:
-    ./mutation-hash.sh
-
-# Crack it with best64.rule (fails) then rockyou-30000.rule (succeeds)
+# Crack gina's hash (finistdevs29) with best64.rule (fails) then rockyou-30000.rule (succeeds)
 mutation:
     ./mutation-crack.sh
 

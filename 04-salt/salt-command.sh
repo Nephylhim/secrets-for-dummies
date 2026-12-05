@@ -2,12 +2,14 @@
 # Hash chaque mot de passe avec un sel aléatoire + PBKDF2-HMAC-SHA512
 # (220 000 itérations, comme 03-pbkdf2) au lieu d'un simple sha512.
 # Les mots de passe identiques sont volontairement répétés pour montrer
-# que leurs hashs diffèrent malgré le même algorithme lent.
+# que leurs hashs diffèrent malgré le même algorithme lent. gina utilise
+# "finistdevs29" : ni le brute-force ni le dictionnaire seul (../example.dict,
+# crack-hashes.sh) ne la cassent — voir mutation-crack.sh pour la suite.
 # Format hashcat (-m 12100) : sha512:itérations:sel (b64):hash (b64)
 
 rm -f hashes.txt
 
-users=(alice:password bob:password carol:password dave:letmein erin:letmein frank:qwerty)
+users=(alice:password bob:password carol:password dave:letmein erin:letmein frank:qwerty gina:finistdevs29)
 
 printf '%-8s %-10s %-18s %s\n' login mdp sel hash
 for entry in "${users[@]}"; do

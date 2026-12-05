@@ -43,9 +43,9 @@ runs `hash` + `crack` in order (requires
 force instead of reusing results from `crack`. Both MD5 scripts use
 `-d 1 -O` (GPU-only, optimized kernels) for best throughput. `04-salt/`
 hashes with a random salt per entry (PBKDF2-HMAC-SHA512, like `03-pbkdf2/`)
-and additionally has `mutation-hash` / `mutation` recipes demonstrating a
-dictionary + hashcat rule-file attack against a password (`finistdevs29`)
-that resists both brute force and a plain dictionary.
+and additionally has a `mutation` recipe demonstrating a dictionary +
+hashcat rule-file attack against one of its users (`gina`, password
+`finistdevs29`) who resists both brute force and a plain dictionary.
 
 Two passwords (`finistdev`, 9 chars, and `finistdevs29`, 12 chars) are
 intentionally never cracked by the MD5/dictionary demos: they're past the
@@ -60,7 +60,7 @@ cd 01-md5 && just bruteforce
 cd 02-sha512 && just
 cd 03-pbkdf2 && just
 cd 04-salt && just
-cd 04-salt && just mutation-hash && just mutation
+cd 04-salt && just mutation
 ```
 
 Cracked plaintexts are written to `cracked.txt` (dictionary attack),
