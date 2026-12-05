@@ -490,7 +490,7 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
 
 == Démo : sel
 
-Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents. Le sel n'empêche pas hashcat de les retrouver un par un avec un dictionnaire (mode 1720, #mono(size: 1em)[sha512(\$salt.\$pass)]).
+Démo live (`04-salt/`) : mêmes mots de passe, sel différent, donc hashs différents. hashcat les retrouve quand même un par un avec un dictionnaire.
 
 #v(0.3em)
 #align(center)[
@@ -510,7 +510,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
 ]
 
 #speaker-note[
-  Lancer `just hash` dans `04-salt/` (sel tiré avec `openssl rand`), puis `just crack`. Sans sel, les 3 « password » auraient eu le même hash.
+  Lancer `just hash` dans `04-salt/` (sel tiré avec `openssl rand`), puis `just crack` : hashcat mode 1720, `sha512($salt.$pass)`. Sans sel, les 3 « password » auraient eu le même hash.
 ]
 
 == 2.8 - Les mots de passe les plus courants
