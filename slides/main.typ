@@ -657,7 +657,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   #mono(size: 0.8em)[hash(mot de passe + sel + poivre)]
 ]
 
-== 2.15 - HMAC
+== 2.14 - HMAC
 
 - *HMAC(clé, message)* : un hash qui mélange le message avec une *clé secrète*
 - Même clé + même message → même résultat (fonction pure), mais sans la clé, impossible de le recalculer
@@ -678,7 +678,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   #mono(size: 0.7em)[HMAC-SHA256("alice", clé) = 9c1f…]
 ]
 
-== 2.16 - Poivre : quelle stratégie ?
+== 2.15 - Poivre : quelle stratégie ?
 
 #[
   #set text(size: 0.76em)
@@ -756,13 +756,13 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 ]
 
 #v(1fr)
-#text(size: 10pt, style: "italic")[Note : « avant » utilisé ici (pas « après », pourtant recommandé, cf. 2.16) car hashcat n'a aucun mode pour attaquer nativement un hash signé par un HMAC externe.]
+#text(size: 10pt, style: "italic")[Note : « avant » utilisé ici (pas « après », pourtant recommandé, cf. 2.15) car hashcat n'a aucun mode pour attaquer nativement un hash signé par un HMAC externe.]
 
 #speaker-note[
-  `just hash` puis `just crack` : 0/6, même durée que l'attaque sans poivre (~2 min, tout le dictionnaire est quand même essayé). hashcat n'a aucun mode pour « PBKDF2 puis HMAC avec une clé externe », donc stratégie "après" impossible à rejouer nativement avec l'outil ; cette démo utilise donc "avant" (poivre concaténé au mot de passe) pour rester 100% hashcat, à pleine vitesse GPU, avec `example.dict` en entier : `just crack-with-pepper` ajoute juste le poivre à la fin de chaque mot du dictionnaire avant de relancer `-m 12100`. En prod, "après" (HMAC du hash) reste recommandé OWASP/NIST (cf. 2.16) : il évite qu'un poivre utilisable "avant" permette d'allonger artificiellement un mot de passe faible. Le message clé reste le même : le poivre protège contre une fuite de la seule BDD, pas contre la fuite des deux secrets à la fois — d'où l'intérêt de le stocker ailleurs (HSM/coffre, cf. 2.14).
+  `just hash` puis `just crack` : 0/6, même durée que l'attaque sans poivre (~2 min, tout le dictionnaire est quand même essayé). hashcat n'a aucun mode pour « PBKDF2 puis HMAC avec une clé externe », donc stratégie "après" impossible à rejouer nativement avec l'outil ; cette démo utilise donc "avant" (poivre concaténé au mot de passe) pour rester 100% hashcat, à pleine vitesse GPU, avec `example.dict` en entier : `just crack-with-pepper` ajoute juste le poivre à la fin de chaque mot du dictionnaire avant de relancer `-m 12100`. En prod, "après" (HMAC du hash) reste recommandé OWASP/NIST (cf. 2.15) : il évite qu'un poivre utilisable "avant" permette d'allonger artificiellement un mot de passe faible. Le message clé reste le même : le poivre protège contre une fuite de la seule BDD, pas contre la fuite des deux secrets à la fois — d'où l'intérêt de le stocker ailleurs (HSM/coffre, cf. 2.16).
 ]
 
-== 2.14 - Poivre : où le stocker ?
+== 2.16 - Poivre : où le stocker ?
 
 - Secret *commun*, jamais stocké avec la BDD
 - Où le stocker ? *Du plus au moins recommandé* :
