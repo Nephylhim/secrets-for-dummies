@@ -681,7 +681,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 == 2.16 - Poivre : quelle stratégie ?
 
 #[
-  #set text(size: 0.6em)
+  #set text(size: 0.7em)
   Deux façons d'utiliser le poivre (OWASP), avec PBKDF2-HMAC-SHA512 en exemple :
 
   #v(0.3em)
