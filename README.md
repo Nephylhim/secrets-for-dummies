@@ -46,6 +46,11 @@ hashes with a random salt per entry (PBKDF2-HMAC-SHA512, like `03-pbkdf2/`)
 and additionally has a `mutation` recipe demonstrating a dictionary +
 hashcat rule-file attack against one of its users (`gina`, password
 `finistdevs29`) who resists both brute force and a plain dictionary.
+`05-pepper/` additionally signs each salted hash with
+`HMAC-SHA256(pepper, pbkdf2_hash)`: its `crack` recipe (no pepper) never
+cracks anything, while its `crack-with-pepper` recipe — a Python script,
+since hashcat has no mode for this construction — cracks all 6 in seconds,
+showing a pepper only helps as long as it isn't leaked alongside the hashes.
 
 Two passwords (`finistdev`, 9 chars, and `finistdevs29`, 12 chars) are
 intentionally never cracked by the MD5/dictionary demos: they're past the
@@ -61,11 +66,14 @@ cd 02-sha512 && just
 cd 03-pbkdf2 && just
 cd 04-salt && just
 cd 04-salt && just mutation
+cd 05-pepper && just
+cd 05-pepper && just crack-with-pepper
 ```
 
 Cracked plaintexts are written to `cracked.txt` (dictionary attack),
-`cracked-bruteforce.txt` (brute-force, `01-md5/` only) or
-`cracked-mutation.txt` (mutation-rule demo, `04-salt/` only) in each
+`cracked-bruteforce.txt` (brute-force, `01-md5/` only),
+`cracked-mutation.txt` (mutation-rule demo, `04-salt/` only) or
+`cracked-with-pepper.txt` (pepper demo, `05-pepper/` only) in each
 directory.
 
 ## Slides (`slides/`)
