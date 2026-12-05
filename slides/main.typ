@@ -730,13 +730,12 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 
 == Démo : poivre
 
-#text(size: 0.9em)[Démo live (`05-pepper/`) : mêmes utilisateurs/mots de passe que `04-salt/`, mais le poivre est concaténé #emph[avant] le mot de passe : #mono(size: 1em)[PBKDF2(mdp + poivre, sel)]. `pepper.secret` n'est *jamais* dans `hashes.txt`.]
+#text(size: 0.85em)[Démo live (`05-pepper/`) : mêmes utilisateurs/mots de passe que `04-salt/`, mais le poivre est concaténé #emph[avant] le mot de passe : #mono(size: 1em)[PBKDF2(mdp + poivre, sel)]. `pepper.secret` n'est *jamais* dans `hashes.txt`.]
 
-#v(0.1em)
 #align(center)[
   #table(
     columns: 4,
-    inset: 0.2em,
+    inset: 0.15em,
     stroke: 1.5pt + black,
     fill: (_, y) => if y == 0 { dy-yellow } else { white },
     align: left,
@@ -750,11 +749,13 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   )
 ]
 
-#v(0.3em)
-#text(size: 0.9em)[
+#v(0.15em)
+#text(size: 0.85em)[
   - #mono(size: 1em)[just crack] (dictionnaire, *sans* poivre) : ✗ 0/6 — cryptographiquement impossible
   - #mono(size: 1em)[just crack-with-pepper] (poivre volé *aussi*) : ✓ 6/6 en~2 min (hashcat, même dictionnaire que les autres démos)
 ]
+
+#text(size: 10pt, style: "italic")[Note : « avant » utilisé ici (pas « après », pourtant recommandé, cf. 2.16) car hashcat n'a aucun mode pour attaquer nativement un hash signé par un HMAC externe.]
 
 #speaker-note[
   `just hash` puis `just crack` : 0/6, même durée que l'attaque sans poivre (~2 min, tout le dictionnaire est quand même essayé). hashcat n'a aucun mode pour « PBKDF2 puis HMAC avec une clé externe », donc stratégie "après" impossible à rejouer nativement avec l'outil ; cette démo utilise donc "avant" (poivre concaténé au mot de passe) pour rester 100% hashcat, à pleine vitesse GPU, avec `example.dict` en entier : `just crack-with-pepper` ajoute juste le poivre à la fin de chaque mot du dictionnaire avant de relancer `-m 12100`. En prod, "après" (HMAC du hash) reste recommandé OWASP/NIST (cf. 2.16) : il évite qu'un poivre utilisable "avant" permette d'allonger artificiellement un mot de passe faible. Le message clé reste le même : le poivre protège contre une fuite de la seule BDD, pas contre la fuite des deux secrets à la fois — d'où l'intérêt de le stocker ailleurs (HSM/coffre, cf. 2.14).
