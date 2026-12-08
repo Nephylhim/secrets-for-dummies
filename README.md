@@ -1,7 +1,7 @@
 # secrets-for-dummies
 
 A small educational repo demonstrating password hashing (MD5, SHA-512,
-PBKDF2-HMAC-SHA512) and GPU-accelerated hash cracking with
+PBKDF2-HMAC-SHA512, bcrypt) and GPU-accelerated hash cracking with
 [hashcat](https://hashcat.net/hashcat/).
 
 ## Setup (WSL2 + NVIDIA GPU)
@@ -22,6 +22,9 @@ wget https://developer.download.nvidia.com/compute/cuda/repos/wsl-ubuntu/x86_64/
 sudo dpkg -i cuda-keyring_1.1-1_all.deb
 sudo apt update
 sudo apt install -y cuda-toolkit-12-6
+
+# bcrypt Python module (06-bcrypt/), not in the stdlib
+pip3 install --user bcrypt
 ```
 
 Verify the GPU is detected:
@@ -52,13 +55,25 @@ hashing (`PBKDF2(password + pepper, salt)`, the "avant" strategy): its
 `crack-with-pepper` recipe appends the pepper to the same dictionary and
 reruns hashcat, cracking all 6 in ~2 min at full GPU speed — showing a
 pepper only helps as long as it isn't leaked alongside the hashes.
+`06-bcrypt/` is a standalone demo (bcrypt, cost 10): since bcrypt embeds a
+random salt per hash, hashcat can't share work across hashes like it does
+for MD5/SHA-512, so cracking takes noticeably longer (~4.6 kH/s measured
+on an RTX 4080, vs. tens of GH/s for MD5): ~4m50s to recover 12/15 against
+the same dictionary. Like `04-salt/`, it also has a `mutation` recipe:
+`finist29` and `finistdevs29` are cracked via the rule file's `$2 $9` rule,
+and `finistdev` as a bonus side effect of a rule that deletes the last
+character of `finistdevs` — all 15 passwords end up cracked across the two
+scripts.
 
 Two passwords (`finistdev`, 9 chars, and `finistdevs29`, 12 chars) are
 intentionally never cracked by the MD5/dictionary demos: they're past the
 mask's length limit, and each extra character multiplies the brute-force
 search space by 36 — illustrating why password length matters more than it
-may seem. `finistdevs29` is only cracked by `04-salt`'s dedicated
-mutation-rule demo (see below).
+may seem. `finistdevs29` is only cracked by the dedicated mutation-rule
+demos (`04-salt`, `06-bcrypt`; see above). Mutation rule files
+(`best64.rule`, `rockyou-30000.rule`) are vendored at the repo root from
+hashcat's own `/usr/share/hashcat/rules/` (MIT licensed), shared by both
+demos.
 
 ```bash
 cd 01-md5 && just
@@ -69,11 +84,13 @@ cd 04-salt && just
 cd 04-salt && just mutation
 cd 05-pepper && just
 cd 05-pepper && just crack-with-pepper
+cd 06-bcrypt && just
+cd 06-bcrypt && just mutation
 ```
 
 Cracked plaintexts are written to `cracked.txt` (dictionary attack),
 `cracked-bruteforce.txt` (brute-force, `01-md5/` only),
-`cracked-mutation.txt` (mutation-rule demo, `04-salt/` only) or
+`cracked-mutation.txt` (mutation-rule demo, `04-salt/` and `06-bcrypt/`) or
 `cracked-with-pepper.txt` (pepper demo, `05-pepper/` only) in each
 directory.
 

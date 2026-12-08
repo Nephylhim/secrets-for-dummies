@@ -563,7 +563,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #text(size: 14pt)[Un dictionnaire plus exhaustif, ou simplement une liste de règles différente, suffit là où la précédente échouait : le choix du jeu de règles compte autant que celui du dictionnaire.]
 
 #speaker-note[
-  `finistdevs29` résiste au brute-force (12 car., hors du masque de 01-md5/bruteforce-crack.sh) et à un dictionnaire pur (absent d'example.dict), même salé + PBKDF2. Les deux tentatives tournent en quelques secondes avec #mono(size: 1em)[-d 1 -S] (petit dictionnaire + grosse liste de règles, cf. le conseil de hashcat lui-même).
+  `finistdevs29` résiste au brute-force (12 car., hors du masque de 01-md5/bruteforce-crack.sh) et à un dictionnaire pur (absent d'example.dict), même salé + PBKDF2. Avec #mono(size: 1em)[-d 1 -S] (petit dictionnaire + grosse liste de règles, cf. le conseil de hashcat lui-même) : ~3-4 min au total pour les deux tentatives (`../custom.dict` contient aussi `finist`, réutilisé par `06-bcrypt/mutation-crack.sh`, ce qui double le nombre de candidats testés ici sans rien changer au résultat : seule gina est cassée).
 ]
 
 == 2.10 - Les mots de passe les plus courants
@@ -723,7 +723,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 
   *Argon2* (RFC 9106, §3.1) a un paramètre optionnel *K, « secret value »* en plus du sel : il entre dans le calcul de l'état initial avec le mot de passe, le sel et les paramètres. C'est un poivre natif, « avant » mais proprement séparé du mot de passe (pas de troncature ni de concaténation ambiguë). Il existe aussi X (associated data, non secret). À vérifier : les libs courantes (argon2-cffi, Spring Security, libsodium) n'exposent pas toujours K.
 
-  *HSM ou Argon2id, que favoriser ?* Ce n'est pas un choix exclusif : ils agissent à deux niveaux. Argon2id est le *hash du mot de passe* (indispensable, recommandé par OWASP). Le HSM protège la *clé du poivre* (défense en profondeur, optionnelle). On les combine : Argon2id d'abord, puis HMAC calculé par le HSM sur le hash (stratégie « après »). Le paramètre K d'Argon2 n'est nécessaire que sans HSM, car il oblige à sortir le poivre du HSM pour le passer à la lib. Ordre de priorité : 1) hash lent bien paramétré (Argon2id), 2) poivre « après » via HMAC, clé en HSM/KMS si disponible, sinon secret manager.
+  *HSM ou Argon2id, que favoriser ?* Ce n'est pas un choix exclusif : ils agissent à deux niveaux. Argon2id est le *hash du mot de passe* (indispensable, recommandé par OWASP). Le HSM protège la *clé du poivre* (défense en profondeur, optionnelle). On les combine : Argon2id d'abord, puis HMAC calculé par le HSM sur le hash (stratégie « après »). Le paramètre K d'Argon2 n'a de sens que sans HSM : un vrai HSM ne laisse jamais sortir sa clé en clair, donc K suppose que le poivre vive dans un secret manager logiciel, pas dans un HSM. Ordre de priorité : 1) hash lent bien paramétré (Argon2id), 2) poivre « après » via HMAC, clé en HSM/KMS si disponible, sinon secret manager.
 
   La rotation « directe » du chiffrement du hash (ParagonIE) est ma déduction : on déchiffre avec l'ancienne clé et on rechiffre avec la nouvelle, sans connaître le mot de passe. À valider avant de l'affirmer.
 ]
@@ -762,6 +762,44 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   `just hash` puis `just crack` : 0/6, même durée que l'attaque sans poivre (~2 min, tout le dictionnaire est quand même essayé). hashcat n'a aucun mode pour « PBKDF2 puis HMAC avec une clé externe », donc stratégie "après" impossible à rejouer nativement avec l'outil ; cette démo utilise donc "avant" (poivre concaténé au mot de passe) pour rester 100% hashcat, à pleine vitesse GPU, avec `example.dict` en entier : `just crack-with-pepper` ajoute juste le poivre à la fin de chaque mot du dictionnaire avant de relancer `-m 12100`. En prod, "après" (HMAC du hash) reste recommandé OWASP/NIST (cf. 2.15) : il évite qu'un poivre utilisable "avant" permette d'allonger artificiellement un mot de passe faible. Le message clé reste le même : le poivre protège contre une fuite de la seule BDD, pas contre la fuite des deux secrets à la fois — d'où l'intérêt de le stocker ailleurs (HSM/coffre, cf. 2.16).
 ]
 
+== Récap : les démos en chiffres
+
+#text(size: 0.8em)[Même machine pour toutes les mesures : GPU NVIDIA RTX 4080, hashcat, dictionnaire #mono(size: 1em)[example.dict] (128 416 mots).]
+
+#v(0.3em)
+#align(center)[
+  #set text(size: 0.52em)
+  #table(
+    columns: (auto, 1fr, auto, auto, auto),
+    inset: 0.35em,
+    stroke: 1.5pt + black,
+    fill: (_, y) => if y == 0 { dy-yellow } else { white },
+    align: left,
+    [Démo], [Attaque], [Cassés], [Durée], [Vitesse hashcat],
+    [01 — MD5], [Dictionnaire], [12/15], [~8 s], [keyspace trop petit pour la vraie vitesse GPU],
+    [], [Brute force (masque, 8 car.)], [13/15], [~1 min], [61,8 GH/s],
+    [02 — SHA-512], [Dictionnaire], [12/15], [~2 s], [~34 MH/s],
+    [03 — PBKDF2], [Dictionnaire (220 000 itér.)], [12/15], [~29 s], [~5,7 kH/s],
+    [04 — Sel], [Dictionnaire], [6/7], [~2 min], [~7,3 kH/s],
+    [], [Mutation (#mono(size: 1em)[best64] + #mono(size: 1em)[rockyou-30000])], [+1/7], [~3 min 40], [~2,0 kH/s],
+    [05 — Poivre], [Dictionnaire (sans poivre)], [0/6], [~1 min 54], [~7,7 kH/s],
+    [], [Dictionnaire (poivre volé aussi)], [6/6], [~1 min 30], [~7,7 kH/s],
+    [06 — bcrypt], [Dictionnaire (coût 10)], [12/15], [~4 min 43], [~5,1 kH/s],
+    [], [Mutation (#mono(size: 1em)[best64] + #mono(size: 1em)[rockyou-30000])], [+3/15], [~3 min], [~4,9 kH/s],
+  )
+]
+
+#v(1fr)
+#text(size: 10pt, style: "italic")[bcrypt (06) n'est pas rejoué en live pendant le talk, mais les chiffres sont réels (même machine, mêmes conditions) pour pouvoir en parler.]
+
+#speaker-note[
+  Mesures faites une seule fois (pas de moyenne sur plusieurs runs), à titre d'ordre de grandeur pour la présentation — pas des benchmarks rigoureux. « Cassés » = nombre de mots de passe retrouvés sur le total de la démo ; le `+` pour les attaques par mutation indique les mots de passe cassés *en plus* de l'attaque par dictionnaire qui précède (potfile hashcat partagé entre les deux étapes d'une même démo).
+
+  Points à souligner si questions : le sel (04) ne ralentit pas le calcul par hash, mais empêche de partager le travail entre hashes identiques (d'où un `Recovered` qui grimpe lentement avec le nombre de comptes) ; bcrypt (06) a le même effet pour une raison différente (salt intégré au hash, cf. slide dédiée) *en plus* d'être un algo volontairement lent, ce qui cumule les deux effets et explique le ~4 min 43 pour seulement 15 hashs contre ~2 min pour 7 en PBKDF2 salé. Le poivre (05) ne change pas la vitesse hashcat : sans le secret c'est juste impossible (0/6, pas plus lent), avec le secret volé c'est aussi rapide qu'un dictionnaire normal.
+
+  Anecdote sympa sur la mutation bcrypt (06) : `finist29` et `finistdevs29` sont les cibles voulues (règle `$2 $9` de `rockyou-30000.rule`), mais la même règle casse *aussi* `finistdev` en bonus — une autre règle de ce même fichier supprime juste le dernier caractère de `finistdevs`, donnant `finistdev` par accident. Ça illustre bien qu'une règle de mutation peut raccourcir un mot du dictionnaire, pas seulement l'allonger : on ne sait jamais à l'avance tout ce qu'une liste de règles va réussir à casser.
+]
+
 == 2.16 - Poivre : où le stocker ?
 
 - Secret *commun*, jamais stocké avec la BDD
@@ -788,7 +826,60 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #v(1fr)
 #text(size: 14pt)[Sources : #link("https://pages.nist.gov/800-63-4/sp800-63b.html")[NIST SP 800-63B-4] (secret « SHOULD » en HSM/TEE), #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[OWASP] (vault ou HSM)]
 
-== 2.17 - Comparaison en temps constant
+== 2.17 - Le HSM, c'est quoi ?
+
+#[
+  #set text(size: 0.62em)
+  - *HSM (Hardware Security Module)* : boîtier physique dédié au calcul cryptographique
+  - La clé est générée *dans* le matériel et n'en sort *jamais en clair* : on lui envoie une donnée, il renvoie le résultat (HMAC, signature, déchiffrement)
+  - Résiste aux intrusions physiques : tentative d'ouverture ou de sonde détectée → clé effacée automatiquement (*tamper-evident / tamper-resistant*)
+  - Certifié *FIPS 140-2/3* ou *Critères Communs*, audité par des laboratoires indépendants
+  - *KMS* : même principe en service managé cloud (AWS KMS/CloudHSM, Azure Key Vault, GCP Cloud KMS), adossé à des HSM chez le fournisseur
+]
+
+#v(0.15em)
+#align(center)[
+  #grid(
+    columns: (auto, auto, auto, auto, auto),
+    column-gutter: 0.4em,
+    align: horizon + center,
+    [
+      #image("rsc/icons/1F5A5.svg", height: 1.9em)
+      #text(size: 0.45em, weight: "bold")[Appli]
+    ],
+    arrow,
+    box(stroke: 3pt + black, inset: 0.3em, fill: dy-yellow, radius: 2pt)[
+      #align(center)[
+        #image("rsc/icons/1F510.svg", height: 1.6em)
+        #text(weight: "black")[HSM]
+        #text(size: 0.4em)[la clé reste \ dedans]
+      ]
+    ],
+    arrow,
+    [
+      #image("rsc/icons/1F6E1.svg", height: 1.9em)
+      #text(size: 0.45em, weight: "bold")[résultat signé]
+    ],
+  )
+  #v(0.1em)
+  #mono(size: 0.5em)[requête : HMAC(poivre, hash) → réponse : HMAC calculé (jamais la clé)]
+]
+
+#v(1fr)
+#text(size: 14pt)[Sources : #link("https://csrc.nist.gov/pubs/fips/140-3/final")[NIST FIPS 140-3], #link("https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html")[OWASP] (Cryptographic Storage Cheat Sheet, gestion des clés)]
+
+#speaker-note[
+  #set text(size: 0.85em)
+  Le HSM protège la *clé du poivre*, pas le hash (défense en profondeur, pas un substitut à Argon2id/PBKDF2).
+
+  Il expose nativement des opérations génériques type « calcule un HMAC avec ma clé interne sur cette donnée » (PKCS#11, AWS KMS `GenerateMac`…) — c'est ce qui permet la stratégie HMAC-après (cf. 2.15).
+
+  Coût : HSM physique (Thales Luna, YubiHSM) = investissement + maintenance ; KMS cloud (AWS/Azure/GCP) loue via API. Limite : appel réseau → latence + dépendance de disponibilité.
+
+  Le *TPM* (puce quasi systématique en PC/laptop) protège un seul appareil, et c'est lui que *BitLocker* utilise pour chiffrer le disque. Le HSM vu ici en est la version à l'échelle, pour plusieurs serveurs à la fois.
+]
+
+== 2.18 - Comparaison en temps constant
 
 - Comparer deux hashs avec `==` s'arrête au *premier octet différent* : le temps de réponse fuit de l'information (*timing attack*)
 - Utiliser une comparaison *en temps constant*
@@ -804,7 +895,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   )
 ]
 
-== 2.18 - Migrer d'anciens hashs
+== 2.19 - Migrer d'anciens hashs
 
 - Cas réel : une BDD en MD5 ou SHA-1, qu'on veut faire passer à Argon2id
 - On ne peut pas convertir un hash : il faut le mot de passe en clair
@@ -821,7 +912,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #v(1fr)
 #text(size: 14pt)[Source : OWASP, #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[_Password Storage Cheat Sheet_] (Upgrading Legacy Hashes)]
 
-== 2.19 - Attaques en ligne et hors ligne
+== 2.20 - Attaques en ligne et hors ligne
 
 - *Hors ligne* : l'attaquant a la BDD et teste à l'infini sur son GPU : seul le hash lent protège
 - *En ligne* : l'attaquant passe par le formulaire de connexion, et on peut le freiner
@@ -829,7 +920,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   - *MFA* : un mot de passe volé ne suffit plus
   - Détecter le *credential stuffing* (mots de passe réutilisés issus d'autres fuites)
 
-== 2.20 - Refuser les mots de passe déjà fuités
+== 2.21 - Refuser les mots de passe déjà fuités
 
 - *Pwned Passwords* (HIBP) : des centaines de millions de mots de passe issus de fuites, interrogeables par API
 - *k-anonymity* : on envoie seulement les *5 premiers caractères* du SHA-1, jamais le mot de passe
@@ -853,7 +944,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #v(1fr)
 #text(size: 14pt)[Source : #link("https://haveibeenpwned.com/API/v3#PwnedPasswords")[haveibeenpwned.com/API/v3]]
 
-== 2.21 - Les bons exemples
+== 2.22 - Les bons exemples
 
 - Suivre l'*OWASP Password Storage Cheat Sheet*
 - Ne pas inventer sa propre crypto
@@ -876,6 +967,41 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 
 #v(1fr)
 #text(size: 14pt)[Source : OWASP, #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[_Password Storage Cheat Sheet_]]
+
+== 2.23 - Pourquoi Argon2id ?
+
+#[
+  #set text(size: 0.68em)
+  - Vainqueur du *Password Hashing Competition* (2015), standardisé *RFC 9106*
+  - *Memory-hard* : chaque essai réserve un bloc de mémoire (configurable, ≥ 19 Mio recommandé OWASP), pas seulement du calcul → un GPU (des milliers de cœurs, peu de mémoire chacun) ne peut plus en paralléliser autant
+  - 3 variantes : *Argon2d* (résiste au GPU, vulnérable aux canaux auxiliaires), *Argon2i* (résiste aux canaux auxiliaires), *Argon2id* : hybride des deux, variante *recommandée par défaut* (RFC 9106)
+  - Supporte aussi un secret optionnel intégré au calcul (poivre natif, cf. 2.16)
+]
+
+#v(0.2em)
+#align(center)[
+  #let core(w: 0.9em, label: none) = box(width: w, height: 1.1em, fill: dy-yellow, stroke: 1.2pt + black, radius: 2pt, inset: 1pt)[
+    #if label != none [#align(center)[#text(size: 0.38em)[#label]]]
+  ]
+  #text(size: 0.6em)[PBKDF2 / bcrypt : mémoire négligeable par essai → le GPU remplit toute sa mémoire d'essais en parallèle]
+  #v(0.05em)
+  #stack(dir: ltr, spacing: 0.06em, ..range(18).map(_ => core()))
+  #v(0.12em)
+  #text(size: 0.6em)[Argon2id : ≥ 19 Mio par essai → seule une poignée tient dans la même mémoire GPU]
+  #v(0.05em)
+  #stack(dir: ltr, spacing: 0.06em, core(w: 7.5em, label: [19 Mio]), core(w: 7.5em, label: [19 Mio]))
+]
+
+#v(1fr)
+#text(size: 14pt)[Sources : #link("https://www.rfc-editor.org/rfc/rfc9106.html")[RFC 9106], #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[OWASP Password Storage Cheat Sheet] (1#super[er] choix recommandé)]
+
+#speaker-note[
+  Concours 2013-2015 (inspiré NIST SHA-3/AES) ; RFC 9106 (2021) rend Argon2id *obligatoire à implémenter*. Paramètres : voir le lien OWASP.
+
+  Gérer le poivre avec Argon2id (cf. 2.15-2.17) : *K (secret direct)* demande le poivre en clair dans le process — donc un secret manager logiciel, pas un vrai HSM (clé non exportable par construction). *HMAC après coup (préféré)* — le HSM expose nativement une opération HMAC interne : hash envoyé, HMAC(poivre, hash) renvoyé, clé jamais sortie ; seule approche utilisable avec un vrai HSM (Argon2id n'est pas un primitif HSM).
+
+  Schéma : proportions non à l'échelle, juste illustratif.
+]
 
 = 3 - Au-delà des mots de passe
 

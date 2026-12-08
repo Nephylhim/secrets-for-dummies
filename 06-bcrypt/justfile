@@ -1,0 +1,17 @@
+default: hash crack
+
+# Regenerate hashes.txt from ../passwords.txt (bcrypt, cost 10)
+hash:
+    ./hash-command.sh
+
+# Crack hashes.txt with hashcat (mode 3200, bcrypt)
+crack:
+    ./crack-hashes.sh
+
+# Crack "finistdevs29" with ../best64.rule (fails) then ../rockyou-30000.rule (succeeds)
+mutation:
+    ./mutation-crack.sh
+
+# Remove the cracked.txt / cracked-mutation.txt outputs
+clean:
+    rm -f cracked.txt cracked-mutation.txt
