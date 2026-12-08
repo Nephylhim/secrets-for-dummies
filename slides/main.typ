@@ -1051,7 +1051,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
     columns: 2,
     column-gutter: 2em,
     align: horizon,
-    image("youvebeenrickrolled.png", height: 70%),
+    image("rickroll.png", height: 70%),
     image("qrcode_lien_github.png", height: 70%),
   )
 ]
