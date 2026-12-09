@@ -40,7 +40,7 @@ Layout:
   rule) but `rockyou-30000.rule` succeeds.
 - `05-pepper/` — same salted PBKDF2-HMAC-SHA512 as `04-salt/` (6 users, no
   `gina`), but the pepper is concatenated to the password *before* hashing
-  (the "avant" strategy, cf. slide 2.16): `PBKDF2(password + pepper, salt)`,
+  (the "avant" strategy, cf. slide 2.19): `PBKDF2(password + pepper, salt)`,
   using a fixed demo secret, `pepper.secret`. `crack-hashes.sh` runs the
   usual `-m 12100` dictionary attack against `../example.dict` *without*
   the pepper and never cracks anything (0/6, cryptographically impossible).
@@ -48,7 +48,7 @@ Layout:
   word of `../example.dict` (same dictionary as every other demo) into a
   temp file and reruns `-m 12100` against it, cracking all 6 in ~2 min at
   full GPU speed — showing a pepper only helps if it's never exposed
-  alongside the hash dump. "Après" (HMAC-wrapping the hash, cf. slide 2.16)
+  alongside the hash dump. "Après" (HMAC-wrapping the hash, cf. slide 2.19)
   remains the OWASP/NIST-recommended strategy in production, but hashcat has
   no mode for "PBKDF2 then HMAC with an external key", so this demo uses
   "avant" instead to stay live-runnable with the existing toolchain.
@@ -169,7 +169,7 @@ directory.
   it's outside `bruteforce-crack.sh`'s mask (length 1-8) and will never be
   cracked by either demo script — each extra character multiplies the
   brute-force keyspace by 36 (`36^9 ≈ 1.02*10^14` vs `36^8 ≈ 2.82*10^12`),
-  which is the point (ties into slide 2.11, entropy vs length). Measured:
+  which is the point (ties into slide 2.15, entropy vs length). Measured:
   isolating just this hash, `-d 1 -O` cracks it in ~7m14s at ~83 GH/s —
   too slow to demo live, so don't raise `--increment-max` for the live talk.
 - `passwords.txt` also includes `finistdevs29` (12 chars): out of reach for
@@ -201,7 +201,7 @@ directory.
   candidates; with `-S` the same attack (now against all 7 salts) finishes
   in well under a minute.
 - `05-pepper/hash-command.sh` implements the "avant" pepper strategy
-  (cf. slide 2.16): the pepper is concatenated to the password *before*
+  (cf. slide 2.19): the pepper is concatenated to the password *before*
   hashing, `PBKDF2(password + pepper, salt)`, so `hashes.txt` stays a
   plain `-m 12100` entry (64-byte PBKDF2 digest, same as `04-salt/`).
   `05-pepper/pepper.secret` is a fixed `openssl rand -hex 32` value, used
@@ -278,7 +278,7 @@ Conventions:
   Conventional Commits (`type(scope): description`).
 - Every source is cited on the slide as a **clickable `#link(url)[…]`**.
 - Personal remarks and extra material go in `#speaker-note[…]`, not on slides.
-- Slide headings are numbered by section (`== 2.11 - Poivre`); renumber the
+- Slide headings are numbered by section (`== 2.17 - Poivre`); renumber the
   following ones when inserting a slide. The footer counter skips title and
   section slides.
 - Header/footer use absolute sizes (22pt base) so a `#set text(size: …)`
