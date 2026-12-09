@@ -25,6 +25,13 @@
 )
 #let arrow = text(size: 1.6em, weight: "black")[→]
 
+// Affiche la zone (x, y, w, h) en pixels d'une image de iw pixels de large
+#let crop(path, iw, x, y, w, h, width: 100%) = layout(size => {
+  let cw = if type(width) == ratio { size.width * width } else { width }
+  let s = cw / w
+  box(clip: true, width: cw, height: h * s, align(top + left, pad(left: -x * s, top: -y * s, image(path, width: iw * s))))
+})
+
 // Surligne les caractères qui diffèrent entre deux chaînes de même longueur
 #let diff-hex(a, b) = {
   let ca = a.clusters()
@@ -42,6 +49,10 @@
   - Nous ne sommes *pas* des professionnels de la sécurité
   - Nous sommes développeurs
   - Ce que vous allez voir : une démarche pédagogique, pas un audit
+]
+
+#speaker-note[
+  Interruptions ok.
 ]
 
 == Whoami
@@ -1043,32 +1054,133 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 
 = 4 - Ouverture
 
-== Et après ?
+== 4.1 - Pardon ?!?
 
-#side("269B", size: 5em)[
-  - Informatique quantique
-  - Passwordless (passkeys)
-]
-
-== Merci !
-
-#side("1F44B", size: 5em)[
-  Questions ?
+#align(center + horizon)[
+  #crop("rsc/anthropic-pqc-statement.png", 2770, 700, 40, 1980, 880, width: 90%)
 ]
 
 #v(1fr)
-#text(size: 12pt)[Icônes : #link("https://openmoji.org")[OpenMoji], licence CC BY-SA 4.0]
+#text(size: 14pt)[Source : #link("https://www.anthropic.com/news/joint-statement-post-quantum-cryptography")[Anthropic, _Joint statement on transition to post-quantum cryptography_] (2 décembre 2026)]
 
-== Télécharger les slides et projet Github
+#speaker-note[
+  - 9 géants de la tech signent une déclaration commune (2 décembre)
+  - Message : migrer vers les algos post-quantiques du NIST, au plus vite
+  - Des concurrents alignés sur la sécurité : rare
+]
+
+== 4.2 - L'avis de l'ANSSI
 
 #align(center + horizon)[
-  #link("https://github.com/Nephylhim/secrets-for-dummies")
+  #crop("rsc/anssi-avis-ia-crypto.png", 2600, 0, 0, 2600, 1128, width: 90%)
+]
+
+#v(1fr)
+#text(size: 14pt)[Source : ANSSI, #link("https://cyber.gouv.fr/actualites/avis-de-lanssi-sur-avancees-permises-par-lia-et-leur-impact-sur-la-cryptographie/")[_Avis de l'ANSSI sur les publications récentes concernant les avancées permises par l'IA et leur impact sur la cryptographie_] (4 décembre 2026)]
+
+#speaker-note[
+  - Anthropic a publié des travaux sur les réseaux euclidiens (base de ML-KEM, ML-DSA)
+  - Attaque théorique : > 2^1000 opérations quantiques (≈ 2^256 électrons dans l'univers), donc non praticable
+  - Reco ANSSI : migrer, hybrider, être crypto-agile
+  - Systèmes sensibles migrés d'ici fin 2030 : lisez l'avis
+]
+
+== 4.3 - L'informatique quantique, en très bref
+
+#side("269B", size: 5em)[
+  - Un ordinateur classique manipule des *bits* (0 ou 1), un ordinateur quantique des *qubits*
+  - Les qubits permettent des algorithmes qui exploitent des interférences : *pas* un « essai de toutes les possibilités en même temps »
+  - Utile seulement pour *certains problèmes*, pas pour accélérer tout calcul
+  - Deux algorithmes importants pour la crypto :
+    - *Shor* : factorisation et logarithme discret
+    - *Grover* : recherche par force brute
+]
+
+#speaker-note[
+  - Très simplifié : pas un ordinateur classique « en plus rapide »
+  - Machines actuelles trop petites pour casser de la crypto réelle
+  - « Harvest now, decrypt later » : on stocke aujourd'hui, on déchiffre demain
+]
+
+== 4.4 - Quantique : qui est menacé ?
+
+#grid(
+  columns: (1fr, 1fr),
+  column-gutter: 1em,
+  tbox(fill: dy-yellow)[
+    *Shor* : casse les maths
+    - RSA, Diffie-Hellman, courbes elliptiques (ECDSA, ECDH)
+    - Temps polynomial : *cassés*
+    - Ce ne sont *pas* des fonctions de hash
+  ],
+  tbox[
+    *Grover* : accélération quadratique
+    - Sécurité divisée par 2 en bits : SHA-256 reste à environ 128 bits face à une préimage
+    - Hash : *pas cassés*, la marge reste confortable
+    - Argon2, scrypt, bcrypt : peu affectés (Grover se parallélise mal, coût mémoire)
+  ],
+)
+
+#speaker-note[
+  - Le quantique bouscule-t-il le hachage ? Pas vraiment : ce qui tombe, c'est l'asymétrique (Shor)
+  - Grover : sécurité divisée par 2, SHA-256 garde ~128 bits
+  - Collisions (BHT) : gain théorique, mais énorme mémoire quantique
+  - MD5 / SHA-1 : à bannir pour des raisons classiques
+  - Un mot de passe faible reste faible
+]
+
+#speaker-note[
+  Temps polynomial : le temps croît comme une puissance de la taille de l'entrée (n², n³…), donc faisable même pour de grandes clés. Les attaques classiques sur RSA / courbes elliptiques sont super-polynomiales : doubler la clé les met hors de portée. Shor supprime cette barrière.
+
+  2^(n^α) → n^k, avec k petit (≈ 3)
+]
+
+== 4.5 - Ce qu'il faut retenir
+
+- *Hash et mots de passe* : rien de cassé par le quantique. Argon2id, sel et poivre restent valables
+- Le vrai chantier : la *cryptographie à clé publique* (échanges de clés, signatures), vers ML-KEM et ML-DSA (NIST)
+- Rester *crypto-agile* et hybrider (recommandations ANSSI)
+
+#speaker-note[
+  - Hash lents, sel, poivre : tout reste valable
+  - Concernés : nos usages de clé publique (TLS, JWT, certificats)
+  - Symétrique, non traité (actu trop mouvante) : attaque Anthropic sur AES réduit à 6 tours (juillet), impraticable, AES complet non touché
+  - Anthropic et OpenAI annoncent des failles non détaillées ; selon la presse, plutôt P-256 (non confirmé)
+  - ANSSI v3.00 (via keylength.com) : clés ≥ 192 bits, empreintes ≥ 384 bits en post-quantique. À vérifier
+]
+
+== 4.6 - Et après ? Le passwordless ?
+
+#side("1F511", size: 5em)[
+  - *Passkeys* (WebAuthn / FIDO2) : une paire de clés remplace le mot de passe
+  - Clé privée sur l'appareil (biométrie / PIN), *clé publique* seule côté serveur
+  - Rien à hasher, saler ou cracker : une fuite de base ne donne rien
+  - Résistant au phishing (clé liée au domaine)
+  - Limites : récupération de compte, synchronisation des appareils, support des navigateurs & applicatifs
+  - En attendant : *protégeons bien les mots de passe*
+]
+
+#speaker-note[
+  - Les passkeys reposent sur de l'asymétrique : à relier au quantique (migration post-quantique)
+  - Garder un mot de passe en secours : tout ce qu'on a vu reste utile
+]
+
+== Merci ! Questions ?
+
+#align(center + horizon)[
+  #side("1F44B", size: 3em)[
+    #link("https://github.com/Nephylhim/secrets-for-dummies")
+  ]
 
   #grid(
     columns: 2,
     column-gutter: 2em,
     align: horizon,
-    image("rsc/rickroll.png", height: 70%),
-    image("rsc/qrcode_lien_github.png", height: 70%),
+    image("rsc/rickroll.png", height: 55%),
+    image("rsc/qrcode_lien_github.png", height: 55%),
   )
+]
+
+#speaker-note[
+  - Question utilisation shell / customisation pr autre talk
 ]

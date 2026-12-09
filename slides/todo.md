@@ -1,12 +1,9 @@
 # TODO
 
-- Petite mention "N'hésitez pas à m'interrompre" ?
-- Faire partie 4 ouverture
-- AI
+- Faire partie 4 ouverture : slides 4.1 à 4.5 faites (quantique) ; reste à décider du contenu « Et après ? » (passkeys)
+- Liens de référence supplémentaires pour la partie 4 :
     - https://x.com/AnthropicAI/status/2128328091781226844
-    - https://www.anthropic.com/news/joint-statement-post-quantum-cryptography
     - https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities
-    - https://cyber.gouv.fr/actualites/avis-de-lanssi-sur-avancees-permises-par-lia-et-leur-impact-sur-la-cryptographie/#references
 - vidéo de chaque démo pour avoir une solution de secours
 
 
