@@ -1,8 +1,6 @@
 # TODO
 
 - Petite mention "N'hésitez pas à m'interrompre" ?
-- améliorer QR code youtube pour que l'url soit plus longue (et donc QR code plus fourni et ressemble à l'autre)
-- Refaire partie 3 - AU-DELÀ DES MOTS DE PASSE
 - Faire partie 4 ouverture
 - AI
     - https://x.com/AnthropicAI/status/2128328091781226844
