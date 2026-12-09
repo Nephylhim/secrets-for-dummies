@@ -177,12 +177,22 @@
   )
 ]
 
+#speaker-note[
+  Plan global : on part de la pire sécurité (base de données en clair) et on améliore étape par étape.
+]
+
 = 2 - Progressons petit à petit
 
 == 2.1 - Chiffrement
 
 - *Asymétrique* : inutile ici
 - *Symétrique* : ce qui se chiffre se déchiffre. Problème : qui a la *clé* lit *tous* les mots de passe, alors qu'on n'a jamais besoin de les relire, seulement de les *vérifier* (d'où le hash)
+
+#speaker-note[
+  Chiffrement symétrique : si la clé fuite, on retrouve la situation initiale (BDD en clair). On ne veut pas de réversibilité : un serveur n'a jamais besoin de retrouver un mot de passe, seulement de vérifier qu'il correspond. Le problème n'est pas le type de clé, c'est qu'il existe une clé.
+
+  Si on demande : le poivre (clé secrète ajoutée au hash) n'est pas une contradiction. Il sert juste à rendre le hash plus difficile à attaquer, rien ne permet de revenir au mot de passe.
+]
 
 #v(0.5em)
 #align(center)[
@@ -303,7 +313,11 @@ hash("Password") = dc647eb65e6711e155375218212b3964
 #v(1fr)
 #text(size: 12pt)[Source : Wikipedia, #link("https://en.wikipedia.org/wiki/MD5#Collision_vulnerabilities")[_MD5 : Collision vulnerabilities_] (octets différents surlignés)]
 
-#speaker-note[Démo live : `01-md5`]
+#speaker-note[
+  Démo live : `01-md5`
+
+  Collisions : deux messages différents donnent le même hash MD5. Elles peuvent être exploitées pour contourner des systèmes de sécurité, et amener à de mauvaises interprétations des données dans les systèmes qui se reposent sur MD5 pour la validation.
+]
 
 == 2.5 - Les outils : hashcat et John the Ripper
 
@@ -469,6 +483,10 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
   )
 
   #text(size: 0.75em)[Même mot de passe, hashs différents]
+]
+
+#speaker-note[
+  Le sel doit être unique par utilisateur, ce qui rend les rainbow tables obsolètes. Un même mot de passe aura donc un hash différent grâce à ce nouveau paramètre.
 ]
 
 == 2.12 - Attaque : dictionnaire et mutations
@@ -1050,7 +1068,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
     columns: 2,
     column-gutter: 2em,
     align: horizon,
-    image("rickroll.png", height: 70%),
-    image("qrcode_lien_github.png", height: 70%),
+    image("rsc/rickroll.png", height: 70%),
+    image("rsc/qrcode_lien_github.png", height: 70%),
   )
 ]
