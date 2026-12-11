@@ -808,7 +808,9 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
     [01 — MD5], [Dictionnaire], [12/15], [~8 s], [keyspace trop petit pour la vraie vitesse GPU],
     [], [Brute force (masque, 8 car.)], [13/15], [~1 min], [61,8 GH/s],
     [02 — SHA-512], [Dictionnaire], [12/15], [~2 s], [~34 MH/s],
+    [], [Brute force (masque, 8 car.)], [13/15], [~12 min], [4,26 GH/s],
     [03 — PBKDF2], [Dictionnaire (220 000 itér.)], [12/15], [~29 s], [~5,7 kH/s],
+    [], [Brute force (masque, 4 car.)], [0/15], [~9 min 45], [keyspace trop petit pour la vraie vitesse GPU],
     [04 — Sel], [Dictionnaire], [6/7], [~2 min], [~7,3 kH/s],
     [], [Mutation (#mono(size: 1em)[best64] + #mono(size: 1em)[rockyou-30000])], [+1/7], [~3 min 40], [~2,0 kH/s],
     [05 — Poivre], [Dictionnaire (sans poivre)], [0/6], [~1 min 54], [~7,7 kH/s],
@@ -825,6 +827,8 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   Mesures faites une seule fois (pas de moyenne sur plusieurs runs), à titre d'ordre de grandeur pour la présentation — pas des benchmarks rigoureux. « Cassés » = nombre de mots de passe retrouvés sur le total de la démo ; le `+` pour les attaques par mutation indique les mots de passe cassés *en plus* de l'attaque par dictionnaire qui précède (potfile hashcat partagé entre les deux étapes d'une même démo).
 
   Points à souligner si questions : le sel (04) ne ralentit pas le calcul par hash, mais empêche de partager le travail entre hashes identiques (d'où un `Recovered` qui grimpe lentement avec le nombre de comptes) ; bcrypt (06) a le même effet pour une raison différente (salt intégré au hash, cf. slide dédiée) *en plus* d'être un algo volontairement lent, ce qui cumule les deux effets et explique le ~4 min 43 pour seulement 15 hashs contre ~2 min pour 7 en PBKDF2 salé. Le poivre (05) ne change pas la vitesse hashcat : sans le secret c'est juste impossible (0/6, pas plus lent), avec le secret volé c'est aussi rapide qu'un dictionnaire normal.
+
+  Brute force 02 vs 03 : même masque minuscules+chiffres, mais le nombre de caractères diffère (8 pour SHA-512, 4 seulement pour PBKDF2) à cause des 220 000 itérations — ~500 000x plus lent par candidat (≈8,4 kH/s mesurés sur le masque pur PBKDF2, contre des GH/s en SHA-512). Le même masque 1-8 caractères qu'en 02 prendrait des années ici ; même un masque 5 caractères prendrait ~2h pour ne récupérer que `admin`. Limiter à 4 caractères garde une démo live de quelques minutes, au prix de 0/15 cassé (le mot de passe le plus court, `admin`, fait 5 caractères) — ce qui illustre justement le propos : un algorithme lent rend le brute-force impraticable même sur un espace de recherche minuscule.
 
   Anecdote sympa sur la mutation bcrypt (06) : `finist29` et `finistdevs29` sont les cibles voulues (règle `$2 $9` de `rockyou-30000.rule`), mais la même règle casse *aussi* `finistdev` en bonus — une autre règle de ce même fichier supprime juste le dernier caractère de `finistdevs`, donnant `finistdev` par accident. Ça illustre bien qu'une règle de mutation peut raccourcir un mot du dictionnaire, pas seulement l'allonger : on ne sait jamais à l'avance tout ce qu'une liste de règles va réussir à casser.
 ]

@@ -4,10 +4,14 @@ default: hash crack
 hash:
     ./sha512-command.sh
 
-# Crack hashes.txt with hashcat (mode 1700, SHA-512)
+# Crack hashes.txt with hashcat (mode 1700, SHA-512), dictionary attack
 crack:
     ./crack-hashes.sh
 
-# Remove the cracked.txt output
+# Crack hashes.txt with hashcat (mode 1700, SHA-512), brute-force mask attack
+bruteforce:
+    ./bruteforce-crack.sh
+
+# Remove the cracked.txt / cracked-bruteforce.txt outputs
 clean:
-    rm -f cracked.txt
+    rm -f cracked.txt cracked-bruteforce.txt
