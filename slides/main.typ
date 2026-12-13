@@ -166,6 +166,45 @@
   Note : ne jamais coder soi-même ses libs de sécurité (hash, crypto, authentification). Utiliser des libs éprouvées et maintenues, par exemple Spring Security côté Java, qui fournit déjà des encodeurs de mots de passe (bcrypt, Argon2, PBKDF2).
 ]
 
+== Combien de CVE par an ?
+
+#let cve-data = (
+  ("2020", 18363),
+  ("2021", 20177),
+  ("2022", 24999),
+  ("2023", 28847),
+  ("2024", 39924),
+  ("2025", 48150),
+  ("2026*", 117267),
+)
+#let cve-max = cve-data.map(d => d.at(1)).fold(0, (a, b) => calc.max(a, b))
+#let cve-bar-max-height = 9em
+
+#align(center)[
+  #grid(
+    columns: cve-data.len(),
+    column-gutter: 0.8em,
+    align: bottom + center,
+    ..cve-data.map(d => {
+      let year = d.at(0)
+      let count = d.at(1)
+      let h = cve-bar-max-height * count / cve-max
+      stack(dir: ttb, spacing: 0.3em,
+        text(size: 0.5em)[#count],
+        box(width: 2.4em, height: h, fill: dy-yellow, stroke: 1.5pt + black),
+        text(size: 0.55em, weight: "bold")[#year],
+      )
+    })
+  )
+]
+
+#v(1fr)
+#text(size: 14pt)[*2026 : donnée partielle (arrêtée au 13 décembre 2026)*. Source : #link("https://cve.0xosprey.com/stats/")[CVE Tracker] (données : #link("https://github.com/CVEProject/cvelistV5")[CVEProject/cvelistV5], MITRE)]
+
+#speaker-note[
+  De 18 000 CVE/an en 2020 à déjà 117 000+ en 2026 (pour une année encore incomplète) : le rythme de publication de vulnérabilités explose, en grande partie depuis la fédération des CNA (CVE Numbering Authorities) qui permet à de plus en plus d'éditeurs et de chercheurs d'assigner directement des CVE sans passer par MITRE. Ça ne veut pas dire que le logiciel devient moins sûr (meilleure détection/couverture aussi), mais ça illustre bien l'ampleur du sujet qu'on va creuser aujourd'hui : protéger des secrets face à un paysage de vulnérabilités en croissance rapide.
+]
+
 = 1 - Pourquoi sécuriser les secrets ?
 
 == Base de données en clair, comment ça arrive ?
@@ -364,6 +403,10 @@ hash("Password") = dc647eb65e6711e155375218212b3964
 == Démo : MD5
 
 Démo live (`01-md5/`) : hash d'une liste de mots de passe, puis cassage avec hashcat.
+
+#speaker-note[
+  Avant de lancer la démo, montrer le fichier de mots de passe initial (`../passwords.txt`) ainsi que les scripts (`hash-command.sh`, `crack-hashes.sh`, `bruteforce-crack.sh`) pour que l'audience comprenne ce qui va être exécuté.
+]
 
 == 2.6 - SHA-256 / SHA-512
 
