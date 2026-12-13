@@ -400,6 +400,25 @@ hash("Password") = dc647eb65e6711e155375218212b3964
 #v(1fr)
 #text(size: 14pt)[Sites : #link("https://hashcat.net/hashcat/")[hashcat.net], #link("https://www.openwall.com/john/")[openwall.com/john]]
 
+== 2.6 - Attaque : force brute
+
+- Teste *toutes* les combinaisons possibles d'un alphabet donné (minuscules, chiffres...), jusqu'à trouver le mot de passe
+- Contrairement au dictionnaire : ne dépend d'aucune liste de mots, donc fonctionne même sur un mot de passe absent de tout dictionnaire
+- Garantie de réussite, mais le temps explose avec la taille de l'alphabet et surtout la longueur (détails : 2.16)
+- Hashcat : attaque par masque (`-a 3`), avec incrémentation de la longueur testée
+
+#v(0.4em)
+#align(center)[
+  #mono(size: 0.8em)[`hashcat -m 0 -a 3 -1 ?l?d --increment md5.hash ?1?1?1?1?1?1?1?1`]
+]
+
+#v(1fr)
+#text(size: 14pt)[`?1` = jeu de caractères personnalisé n°1, ici `?l?d` (minuscules + chiffres) ; `?1?1?1?1?1?1?1?1` = masque de 8 caractères de ce jeu.]
+
+#speaker-note[
+  La démo MD5 qui suit lance les deux attaques : `just crack` (dictionnaire, `example.dict`) puis `just bruteforce` (masque minuscules+chiffres, longueur 1 à 8). Chiffres précis de la démo en 2.21 (Récap).
+]
+
 == Démo : MD5
 
 Démo live (`01-md5/`) : hash d'une liste de mots de passe, puis cassage avec hashcat.
@@ -408,7 +427,7 @@ Démo live (`01-md5/`) : hash d'une liste de mots de passe, puis cassage avec ha
   Avant de lancer la démo, montrer le fichier de mots de passe initial (`../passwords.txt`) ainsi que les scripts (`hash-command.sh`, `crack-hashes.sh`, `bruteforce-crack.sh`) pour que l'audience comprenne ce qui va être exécuté.
 ]
 
-== 2.6 - SHA-256 / SHA-512
+== 2.7 - SHA-256 / SHA-512
 
 - Plus robuste face aux collisions
 - Mais *trop rapide* : un GPU en teste des milliards par seconde
@@ -426,7 +445,7 @@ Démo live (`01-md5/`) : hash d'une liste de mots de passe, puis cassage avec ha
   ..hline("SHA-512", "b109f3bbbc244eb82441917ed06d618b9008dd09b3befd1b5e07394c706a8bb9…"),
 )
 
-== 2.7 - MD5 et SHA : à quoi ça sert alors ?
+== 2.8 - MD5 et SHA : à quoi ça sert alors ?
 
 - Ils sont faits pour être *rapides* : parfait pour le reste, mauvais pour les mots de passe
 - *Intégrité* : vérifier qu'un fichier n'a pas été modifié ou corrompu (checksum d'un téléchargement)
@@ -444,7 +463,7 @@ Démo live (`01-md5/`) : hash d'une liste de mots de passe, puis cassage avec ha
 
 Démo live (`02-sha512/`).
 
-== 2.8 - Hash lent
+== 2.9 - Hash lent
 
 - *PBKDF2* (ex : PBKDF2-HMAC-SHA512) : on répète le hash des centaines de milliers de fois
 - Le coût est réglable (nombre d'itérations)
@@ -461,7 +480,7 @@ Démo live (`02-sha512/`).
   220 000 itérations = valeur OWASP pour PBKDF2-HMAC-SHA512 (600 000 pour PBKDF2-HMAC-SHA256).
 ]
 
-== 2.9 - Combien de hashs par seconde ?
+== 2.10 - Combien de hashs par seconde ?
 
 - Mesures hashcat sur *un seul GPU grand public* (RTX 4090), par algorithme :
 
@@ -493,7 +512,7 @@ Démo live (`02-sha512/`).
 
 Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec hashcat (beaucoup plus lent qu'un MD5/SHA-512).
 
-== 2.10 - Attaque : les rainbow tables
+== 2.11 - Attaque : les rainbow tables
 
 - Tables pré-calculées hash → mot de passe : on cherche le hash volé dans la table
 - Rappel : un hash est une *fonction pure* → un même mot de passe donne *toujours* le même hash, donc on peut le pré-calculer une fois pour toutes
@@ -517,7 +536,7 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
   Pour aller plus loin : #link("https://crackstation.net/hashing-security.htm")[crackstation.net/hashing-security.htm]
 ]
 
-== 2.11 - Sel
+== 2.12 - Sel
 
 - Valeur aléatoire *unique par utilisateur*, qu'on *colle au mot de passe* (concaténation) avant de hasher : hash(sel + mot de passe)
 - Rend les rainbow tables inutilisables
@@ -543,7 +562,7 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
   Le sel doit être unique par utilisateur, ce qui rend les rainbow tables obsolètes. Un même mot de passe aura donc un hash différent grâce à ce nouveau paramètre.
 ]
 
-== 2.12 - Attaque : dictionnaire et mutations
+== 2.13 - Attaque : dictionnaire et mutations
 
 - Le sel bloque les rainbow tables, mais pas un attaquant qui *teste des mots de passe probables*
 - *Dictionnaire* : liste de mots de passe courants (issus de fuites, mots usuels)
@@ -562,7 +581,7 @@ Démo live (`03-pbkdf2/`) : hash avec 220 000 itérations, puis cassage avec has
 
 == Démo : sel
 
-Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents malgré le même algorithme utilisé (PBKDF2-HMAC-SHA512, 220 000 itérations, cf. 2.8). Dictionnaire (mode 12100) : retrouve la plupart, sauf gina, absente du dictionnaire.
+Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à chaque fois, donc hashs tous différents malgré le même algorithme utilisé (PBKDF2-HMAC-SHA512, 220 000 itérations, cf. 2.9). Dictionnaire (mode 12100) : retrouve la plupart, sauf gina, absente du dictionnaire.
 
 #v(0.2em)
 #align(center)[
@@ -586,7 +605,7 @@ Démo live (`04-salt/`) : mêmes mots de passe, sel aléatoire différent à cha
   Lancer `just hash` dans `04-salt/` (sel tiré avec `openssl rand`), puis `just crack`. Sans sel, les 3 « password » auraient eu le même hash. Plus lent à casser que la démo SHA-512 (~2 min pour 7 hashs au lieu d'instantané), à cause de PBKDF2 : le sel et le hash lent se cumulent, mais aucun des deux seul n'aurait suffi. gina (finistdevs29) reste non cassée : voir la démo de règles de mutation plus loin.
 ]
 
-== 2.13 - Règles de mutation hashcat
+== 2.14 - Règles de mutation hashcat
 
 - hashcat applique des *règles* (ex. *best64.rule*, fourni avec hashcat) : une ligne = une suite d'opérations appliquée à chaque mot du dictionnaire
 
@@ -638,7 +657,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   `finistdevs29` résiste au brute-force (12 car., hors du masque de 01-md5/bruteforce-crack.sh) et à un dictionnaire pur (absent d'example.dict), même salé + PBKDF2. Avec #mono(size: 1em)[-d 1 -S] (petit dictionnaire + grosse liste de règles, cf. le conseil de hashcat lui-même) : ~3-4 min au total pour les deux tentatives (`../custom.dict` contient aussi `finist`, réutilisé par `06-bcrypt/mutation-crack.sh`, ce qui double le nombre de candidats testés ici sans rien changer au résultat : seule gina est cassée).
 ]
 
-== 2.14 - Les mots de passe les plus courants
+== 2.15 - Les mots de passe les plus courants
 
 - Un dictionnaire n'est pas théorique : les mots de passe réels sont *très prévisibles*
 - Top 10 mondial 2025 (NordPass ; la liste SecLists 2025 est quasi identique) :
@@ -663,7 +682,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #v(1fr)
 #text(size: 12pt)[Sources : NordPass 2025 (via #link("https://devolutions.net/blog/most-common-passwords-of-2025-the-more-things-change-the-more-they-stay-the-same/")[Devolutions]) ; #link("https://github.com/danielmiessler/SecLists/blob/master/Passwords/Common-Credentials/2025-199_most_used_passwords.txt")[SecLists, 2025-199_most_used_passwords] ; RockYou : #link("https://en.wikipedia.org/wiki/RockYou")[Wikipedia] (fuite de décembre 2009, plus de 32 M de comptes) et #link("https://md5hashonline.com/most-common-passwords/")[md5hashonline.com] (classement)]
 
-== 2.15 - Force brute et entropie
+== 2.16 - Force brute et entropie
 
 - Sans dictionnaire : on teste *toutes* les combinaisons. Le temps dépend de l'*alphabet* et surtout de la *longueur*
 - Chaque caractère de plus multiplie le temps par la taille de l'alphabet
@@ -690,7 +709,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #v(1fr)
 #text(size: 14pt)[Vitesses : #link("https://gist.github.com/Chick3nman/32e662a5bb63bc4f51b847bb422222fd")[benchmark hashcat v6.2.6 sur RTX 4090]]
 
-== 2.16 - Longueur plutôt que complexité
+== 2.17 - Longueur plutôt que complexité
 
 #align(center)[
   #move(dy: -24pt, image("rsc/xkcd-936-password-strength.png", height: 370pt))
@@ -702,7 +721,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   Une phrase de passe de plusieurs mots aléatoires est plus facile à retenir et plus longue qu'un mot court avec des substitutions (P\@ssw0rd), donc plus résistante à la force brute.
 ]
 
-== 2.17 - Poivre
+== 2.18 - Poivre
 
 - Secret *commun* à tous les utilisateurs, *jamais stocké avec la BDD*
 - Comme le sel, il est ajouté au mot de passe avant le hash, mais *il reste secret*
@@ -729,7 +748,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   #mono(size: 0.8em)[hash(mot de passe + sel + poivre)]
 ]
 
-== 2.18 - HMAC
+== 2.19 - HMAC
 
 - *HMAC(clé, message)* : un hash qui mélange le message avec une *clé secrète*
 - Même clé + même message → même résultat (fonction pure), mais sans la clé, impossible de le recalculer
@@ -750,7 +769,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   #mono(size: 0.7em)[HMAC-SHA256("alice", clé) = 9c1f…]
 ]
 
-== 2.19 - Poivre : quelle stratégie ?
+== 2.20 - Poivre : quelle stratégie ?
 
 #[
   #set text(size: 0.76em)
@@ -828,13 +847,13 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 ]
 
 #v(1fr)
-#text(size: 10pt, style: "italic")[Note : « avant » utilisé ici (pas « après », pourtant recommandé, cf. 2.19) car hashcat n'a aucun mode pour attaquer nativement un hash signé par un HMAC externe.]
+#text(size: 10pt, style: "italic")[Note : « avant » utilisé ici (pas « après », pourtant recommandé, cf. 2.20) car hashcat n'a aucun mode pour attaquer nativement un hash signé par un HMAC externe.]
 
 #speaker-note[
-  `just hash` puis `just crack` : 0/6, même durée que l'attaque sans poivre (~2 min, tout le dictionnaire est quand même essayé). hashcat n'a aucun mode pour « PBKDF2 puis HMAC avec une clé externe », donc stratégie "après" impossible à rejouer nativement avec l'outil ; cette démo utilise donc "avant" (poivre concaténé au mot de passe) pour rester 100% hashcat, à pleine vitesse GPU, avec `example.dict` en entier : `just crack-with-pepper` ajoute juste le poivre à la fin de chaque mot du dictionnaire avant de relancer `-m 12100`. En prod, "après" (HMAC du hash) reste recommandé OWASP/NIST (cf. 2.19) : il évite qu'un poivre utilisable "avant" permette d'allonger artificiellement un mot de passe faible. Le message clé reste le même : le poivre protège contre une fuite de la seule BDD, pas contre la fuite des deux secrets à la fois — d'où l'intérêt de le stocker ailleurs (HSM/coffre, cf. 2.21).
+  `just hash` puis `just crack` : 0/6, même durée que l'attaque sans poivre (~2 min, tout le dictionnaire est quand même essayé). hashcat n'a aucun mode pour « PBKDF2 puis HMAC avec une clé externe », donc stratégie "après" impossible à rejouer nativement avec l'outil ; cette démo utilise donc "avant" (poivre concaténé au mot de passe) pour rester 100% hashcat, à pleine vitesse GPU, avec `example.dict` en entier : `just crack-with-pepper` ajoute juste le poivre à la fin de chaque mot du dictionnaire avant de relancer `-m 12100`. En prod, "après" (HMAC du hash) reste recommandé OWASP/NIST (cf. 2.20) : il évite qu'un poivre utilisable "avant" permette d'allonger artificiellement un mot de passe faible. Le message clé reste le même : le poivre protège contre une fuite de la seule BDD, pas contre la fuite des deux secrets à la fois — d'où l'intérêt de le stocker ailleurs (HSM/coffre, cf. 2.22).
 ]
 
-== 2.20 - Récap : les démos en chiffres
+== 2.21 - Récap : les démos en chiffres
 
 #text(size: 0.8em)[Même machine pour toutes les mesures : GPU NVIDIA RTX 4080, hashcat, dictionnaire #mono(size: 1em)[example.dict] (128 416 mots).]
 
@@ -876,7 +895,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   Anecdote sympa sur la mutation bcrypt (06) : `finist29` et `finistdevs29` sont les cibles voulues (règle `$2 $9` de `rockyou-30000.rule`), mais la même règle casse *aussi* `finistdev` en bonus — une autre règle de ce même fichier supprime juste le dernier caractère de `finistdevs`, donnant `finistdev` par accident. Ça illustre bien qu'une règle de mutation peut raccourcir un mot du dictionnaire, pas seulement l'allonger : on ne sait jamais à l'avance tout ce qu'une liste de règles va réussir à casser.
 ]
 
-== 2.21 - Poivre : où le stocker ?
+== 2.22 - Poivre : où le stocker ?
 
 - Secret *commun*, jamais stocké avec la BDD
 - Où le stocker ? *Du plus au moins recommandé* :
@@ -902,7 +921,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #v(1fr)
 #text(size: 14pt)[Sources : #link("https://pages.nist.gov/800-63-4/sp800-63b.html")[NIST SP 800-63B-4] (secret « SHOULD » en HSM/TEE), #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[OWASP] (vault ou HSM)]
 
-== 2.22 - Le HSM, c'est quoi ?
+== 2.23 - Le HSM, c'est quoi ?
 
 #[
   #set text(size: 0.62em)
@@ -948,14 +967,14 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   #set text(size: 0.85em)
   Le HSM protège la *clé du poivre*, pas le hash (défense en profondeur, pas un substitut à Argon2id/PBKDF2).
 
-  Il expose nativement des opérations génériques type « calcule un HMAC avec ma clé interne sur cette donnée » (PKCS#11, AWS KMS `GenerateMac`…) — c'est ce qui permet la stratégie HMAC-après (cf. 2.19).
+  Il expose nativement des opérations génériques type « calcule un HMAC avec ma clé interne sur cette donnée » (PKCS#11, AWS KMS `GenerateMac`…) — c'est ce qui permet la stratégie HMAC-après (cf. 2.20).
 
   Coût : HSM physique (Thales Luna, YubiHSM) = investissement + maintenance ; KMS cloud (AWS/Azure/GCP) loue via API. Limite : appel réseau → latence + dépendance de disponibilité.
 
   Le *TPM* (puce quasi systématique en PC/laptop) protège un seul appareil, et c'est lui que *BitLocker* utilise pour chiffrer le disque. Le HSM vu ici en est la version à l'échelle, pour plusieurs serveurs à la fois.
 ]
 
-== 2.23 - Les bons exemples
+== 2.24 - Les bons exemples
 
 - Suivre l'*OWASP Password Storage Cheat Sheet*
 - Ne pas inventer sa propre crypto
@@ -979,14 +998,14 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #v(1fr)
 #text(size: 14pt)[Source : OWASP, #link("https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html")[_Password Storage Cheat Sheet_]]
 
-== 2.24 - Pourquoi Argon2id ?
+== 2.25 - Pourquoi Argon2id ?
 
 #[
   #set text(size: 0.68em)
   - Vainqueur du *Password Hashing Competition* (2015), standardisé *RFC 9106*
   - *Memory-hard* : chaque essai réserve un bloc de mémoire (configurable, ≥ 19 Mio recommandé OWASP), pas seulement du calcul → un GPU (des milliers de cœurs, peu de mémoire chacun) ne peut plus en paralléliser autant
   - 3 variantes : *Argon2d* (résiste au GPU, vulnérable aux canaux auxiliaires), *Argon2i* (résiste aux canaux auxiliaires), *Argon2id* : hybride des deux, variante *recommandée par défaut* (RFC 9106)
-  - Supporte aussi un secret optionnel intégré au calcul (poivre natif, cf. 2.21)
+  - Supporte aussi un secret optionnel intégré au calcul (poivre natif, cf. 2.22)
 ]
 
 #v(0.2em)
@@ -1010,7 +1029,7 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
   #set text(size: 0.75em)
   Concours 2013-2015 (inspiré NIST SHA-3/AES) ; RFC 9106 (2021) rend Argon2id *obligatoire à implémenter*. Paramètres : voir le lien OWASP.
 
-  Gérer le poivre avec Argon2id (cf. 2.19-2.22) : *K (secret direct)* demande le poivre en clair dans le process — donc un secret manager logiciel, pas un vrai HSM (clé non exportable par construction). *HMAC après coup (préféré)* — le HSM expose nativement une opération HMAC interne : hash envoyé, HMAC(poivre, hash) renvoyé, clé jamais sortie ; seule approche utilisable avec un vrai HSM (Argon2id n'est pas un primitif HSM).
+  Gérer le poivre avec Argon2id (cf. 2.20-2.23) : *K (secret direct)* demande le poivre en clair dans le process — donc un secret manager logiciel, pas un vrai HSM (clé non exportable par construction). *HMAC après coup (préféré)* — le HSM expose nativement une opération HMAC interne : hash envoyé, HMAC(poivre, hash) renvoyé, clé jamais sortie ; seule approche utilisable avec un vrai HSM (Argon2id n'est pas un primitif HSM).
 
   Canaux auxiliaires : ce qui peut fuir avec Argon2, c'est _pendant_ le calcul : les adresses d'accès mémoire. Si le schéma d'accès dépend du mot de passe (Argon2d), un attaquant qui partage la machine (cache, VM voisine, enclave) observe quelles lignes de cache sont touchées. Il peut alors tester des candidats en vérifiant s'ils produisent le même schéma, ce qui accélère une attaque par dictionnaire ou réduit l'espace de recherche.
 
