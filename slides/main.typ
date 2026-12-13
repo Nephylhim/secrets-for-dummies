@@ -403,7 +403,6 @@ hash("Password") = dc647eb65e6711e155375218212b3964
 == 2.6 - Attaque : force brute
 
 - Teste *toutes* les combinaisons possibles d'un alphabet donné (minuscules, chiffres...), jusqu'à trouver le mot de passe
-- Contrairement au dictionnaire : ne dépend d'aucune liste de mots, donc fonctionne même sur un mot de passe absent de tout dictionnaire
 - Garantie de réussite, mais le temps explose avec la taille de l'alphabet et surtout la longueur (détails : 2.16)
 - Hashcat : attaque par masque (`-a 3`), avec incrémentation de la longueur testée
 
