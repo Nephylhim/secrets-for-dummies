@@ -1249,3 +1249,16 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 #speaker-note[
   - Question utilisation shell / customisation pr autre talk
 ]
+
+== Le vrai QR code
+
+#align(center + horizon)[
+  #link("https://github.com/Nephylhim/secrets-for-dummies")
+
+  #v(0.5em)
+  #image("rsc/qrcode_lien_github.png", height: 70%)
+]
+
+#speaker-note[
+  Slide de secours si quelqu'un n'a pas réussi à scanner le bon QR code sur la slide précédente (l'autre était une blague).
+]
