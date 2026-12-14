@@ -53,6 +53,8 @@
 
 #speaker-note[
   Interruptions ok.
+
+  Précision de périmètre : ici, « secret » désigne la partie *authentification côté serveur* (comment une appli stocke et vérifie les mots de passe de ses utilisateurs), pas un gestionnaire de mots de passe grand public type Bitwarden/LastPass (qui, eux, chiffrent un coffre pour pouvoir *redonner* le mot de passe en clair à l'utilisateur — un besoin différent, cf. 2.1).
 ]
 
 == Whoami
@@ -65,7 +67,7 @@
     *Thomas Coussot*
 
     - Tech lead @ Accenture
-    - Chouchoute des produits, du besoin métier jusqu'au run (quand c'est possible)
+    - Je chouchoute des produits, du besoin métier jusqu'au run (quand c'est possible)
 
     *Gabrielle Seng*
 
@@ -174,6 +176,24 @@
   Note : ne jamais coder soi-même ses libs de sécurité (hash, crypto, authentification). Utiliser des libs éprouvées et maintenues, par exemple Spring Security côté Java, qui fournit déjà des encodeurs de mots de passe (bcrypt, Argon2, PBKDF2).
 ]
 
+== Qu'est-ce qu'une CVE ?
+
+#align(center)[
+  #tbox[
+    #set text(size: 0.9em)
+    *CVE* (_Common Vulnerabilities and Exposures_) : identifiant unique attribué à une faille de sécurité connue publiquement dans un logiciel, un matériel ou un firmware.
+  ]
+]
+
+#v(1em)
+- Un numéro d'immatriculation pour chaque vulnérabilité publiée (ex. `CVE-2024-12345`)
+- Contient : description de la faille, produit et versions touchées, références (avis éditeur, correctifs, rapports techniques)
+- Attribuée par le MITRE, ou par une CNA (CVE Numbering Authority, éditeur/chercheur habilité à assigner des CVE sans passer par MITRE)
+
+#speaker-note[
+  Une CVE, c'est en quelque sorte un numéro d'immatriculation d'une vulnérabilité. Elle contient une description de la faille, le produit et les versions touchées, et des références (avis de l'éditeur, correctifs, rapports techniques, etc.).
+]
+
 == Combien de CVE par an ?
 
 #let cve-data = (
@@ -187,11 +207,6 @@
 )
 #let cve-max = cve-data.map(d => d.at(1)).fold(0, (a, b) => calc.max(a, b))
 #let cve-bar-max-height = 7em
-
-#tbox[
-  #set text(size: 0.65em)
-  *CVE* (_Common Vulnerabilities and Exposures_) : identifiant unique attribué à une faille de sécurité connue publiquement dans un logiciel, un matériel ou un firmware.
-]
 
 #align(center)[
   #grid(
@@ -215,8 +230,6 @@
 #text(size: 14pt)[*2026 : donnée partielle (arrêtée au 13 décembre 2026)*. Source : #link("https://cve.0xosprey.com/stats/")[CVE Tracker] (données : #link("https://github.com/CVEProject/cvelistV5")[CVEProject/cvelistV5], MITRE)]
 
 #speaker-note[
-  Une CVE, c'est en quelque sorte un numéro d'immatriculation d'une vulnérabilité. Elle contient une description de la faille, le produit et les versions touchées, et des références (avis de l'éditeur, correctifs, rapports techniques, etc.).
-
   De 18 000 CVE/an en 2020 à déjà 117 000+ en 2026 (pour une année encore incomplète) : le rythme de publication de vulnérabilités explose, en grande partie depuis la fédération des CNA (CVE Numbering Authorities) qui permet à de plus en plus d'éditeurs et de chercheurs d'assigner directement des CVE sans passer par MITRE. Ça ne veut pas dire que le logiciel devient moins sûr (meilleure détection/couverture aussi), mais ça illustre bien l'ampleur du sujet qu'on va creuser aujourd'hui : protéger des secrets face à un paysage de vulnérabilités en croissance rapide.
 ]
 
@@ -346,6 +359,8 @@ hash("Password") = dc647eb65e6711e155375218212b3964
 
 #speaker-note[
   Une fonction de hash, c'est une fonction pure à sens unique, et c'est ce qu'on veut ici. Un simple changement en entrée peut tout changer en sortie.
+
+  Important : contrairement au chiffrement (2.1), il n'existe *aucune fonction inverse* pour retrouver l'entrée depuis l'empreinte — ni avec une clé, ni autrement. C'est voulu : on ne veut jamais pouvoir reconstituer le mot de passe, seulement vérifier qu'une entrée donnée correspond à l'empreinte stockée.
 ]
 
 == 2.4 - Hashing : MD5
@@ -1289,4 +1304,35 @@ Démo live (`04-salt/`, #mono(size: 1em)[just mutation]) : `gina` (`finistdevs29
 
 #speaker-note[
   Slide de secours si quelqu'un n'a pas réussi à scanner le bon QR code sur la slide précédente (l'autre était une blague).
+]
+
+== Secours - 2.1, le chiffrement en détail
+
+#grid(
+  columns: (1fr, 1fr),
+  column-gutter: 1.5em,
+  align: horizon,
+  [
+    *Chiffrer*
+
+    #mono(size: 0.8em)[clé + "azerty" → U2FsdGVk…]
+
+    - Même clé pour chiffrer et déchiffrer (symétrique) ou paire clé publique/privée (asymétrique)
+    - Toujours *réversible* : c'est le but (on veut pouvoir relire la donnée plus tard)
+  ],
+  [
+    *Déchiffrer*
+
+    #mono(size: 0.8em)[clé + U2FsdGVk… → "azerty"]
+
+    - Sans la clé : donnée illisible
+    - Avec la clé : donnée d'origine récupérée *telle quelle*
+  ],
+)
+
+#v(1fr)
+#text(size: 14pt, style: "italic")[Slide de secours, à utiliser seulement si le public a besoin d'une explication plus détaillée du chiffrement pour suivre la slide 2.1.]
+
+#speaker-note[
+  Slide de secours (hors du déroulé normal), à sortir uniquement si quelqu'un ne voit pas ce qu'est le chiffrement en 2.1. Le point clé à faire ressortir : le chiffrement est *fait pour* être réversible (chiffrer puis déchiffrer pour retrouver la donnée d'origine), contrairement au hash (2.3) qui est volontairement à sens unique. C'est exactement pour ça que le chiffrement ne convient pas pour stocker des mots de passe : on ne veut jamais pouvoir les relire en clair.
 ]

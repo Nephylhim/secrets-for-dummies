@@ -15,6 +15,10 @@ wd="$(pwd)"
 # Passwords outside this mask (e.g. a 9+ char or mixed-case password) are
 # expected to stay uncracked here: each extra character multiplies the
 # keyspace by 36, quickly making brute force impractical for a live demo.
+# hashcat's -o only appends newly cracked hashes; without clearing it first,
+# cracked-bruteforce.txt would accumulate duplicate entries across runs
+# (e.g. rehearsal + live demo) instead of reflecting only the latest attack.
+rm -f "$wd/cracked-bruteforce.txt"
 hashcat -d 1 -O -m 1700 -a 3 -1 ?l?d --increment --increment-min 1 --increment-max 8 \
   --potfile-disable --outfile-format 1,2 -o "$wd/cracked-bruteforce.txt" \
   "$wd/hashes.txt" "?1?1?1?1?1?1?1?1"

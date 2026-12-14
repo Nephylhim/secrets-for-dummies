@@ -18,6 +18,10 @@ wd="$(pwd)"
 # real brute force.
 # -d 1: GPU only (device #2 is a slow CPU/OpenCL fallback; mixing it in
 # actually reduces total throughput due to workload-balancing overhead).
+# hashcat's -o only appends newly cracked hashes; without clearing it first,
+# cracked-bruteforce.txt would accumulate duplicate entries across runs
+# (e.g. rehearsal + live demo) instead of reflecting only the latest attack.
+rm -f "$wd/cracked-bruteforce.txt"
 hashcat -d 1 -m 12100 -a 3 -1 ?l?d --increment --increment-min 1 --increment-max 4 \
   --potfile-disable --outfile-format 1,2 -o "$wd/cracked-bruteforce.txt" \
   "$wd/hashes.txt" "?1?1?1?1"

@@ -274,6 +274,9 @@ Files:
   (`main-notes.pdf` with speaker notes, via `--input notes=1`).
 
 Conventions:
+- When a set of changes to the slides is finished, always recompile them
+  (`cd slides && just build && just notes`) so `main.pdf` and
+  `main-notes.pdf` are up to date, and fix any compile error or overflow.
 - Slides are in **French**. Commit messages are in **English**, following
   Conventional Commits (`type(scope): description`).
 - Every source is cited on the slide as a **clickable `#link(url)[…]`**.
