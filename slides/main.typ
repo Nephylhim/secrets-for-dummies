@@ -65,7 +65,7 @@
     *Thomas Coussot*
 
     - Tech lead @ Accenture
-    - Chouchoute des produits, du besoin métier jusqu'au run (quand c'est possible)
+    - Je chouchoute des produits, du besoin métier jusqu'au run (quand c'est possible)
 
     *Gabrielle Seng*
 
