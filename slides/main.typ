@@ -106,6 +106,10 @@
 #v(1fr)
 #text(size: 14pt)[Source : CNIL, #link("https://www.cnil.fr/fr/rapport-annuel-2025")[_Rapport annuel 2025_] (2024 : #link("https://www.cnil.fr/fr/rapport-annuel-2024")[_Rapport annuel 2024_]). Image : _La Classe américaine_ (mème)]
 
+#speaker-note[
+  Le piratage : ransomware, hameçonnage, vol d'identifiants, intrusion et vol de données, interception de données, etc.
+]
+
 == Combien de comptes piratés en 2025 ? (monde)
 
 #grid(
@@ -129,6 +133,10 @@
 
 #v(1fr)
 #text(size: 14pt)[Source : Surfshark (CC BY 4.0), #link("https://surfshark.com/research/study/data-breach-recap-2025")[_Wrapping up 2025: global data breach statistics_]]
+
+#speaker-note[
+  Si question : sûrement que la France recense de grosses fuites de données (Free Mobile représente déjà une bonne partie de ces fuites). De plus, c'est un pays très ciblé et la numérisation des services publics augmente son exposition (les administrations sont le secteur le plus visé, à hauteur de 22,3 %). Enfin, il y a aussi des faiblesses de sécurité. Pour faire simple : la France est à la fois très ciblée et pas assez protégée, notamment dans le secteur public et chez les grands opérateurs qui détiennent des millions de comptes. Comme l'indicateur compte des comptes divulgués, quelques fuites massives suffisent à la placer tout en haut du classement.
+]
 
 == Combien de données exposées ?
 
@@ -178,7 +186,12 @@
   ("2026*", 117267),
 )
 #let cve-max = cve-data.map(d => d.at(1)).fold(0, (a, b) => calc.max(a, b))
-#let cve-bar-max-height = 9em
+#let cve-bar-max-height = 7em
+
+#tbox[
+  #set text(size: 0.65em)
+  *CVE* (_Common Vulnerabilities and Exposures_) : identifiant unique attribué à une faille de sécurité connue publiquement dans un logiciel, un matériel ou un firmware.
+]
 
 #align(center)[
   #grid(
@@ -202,6 +215,8 @@
 #text(size: 14pt)[*2026 : donnée partielle (arrêtée au 13 décembre 2026)*. Source : #link("https://cve.0xosprey.com/stats/")[CVE Tracker] (données : #link("https://github.com/CVEProject/cvelistV5")[CVEProject/cvelistV5], MITRE)]
 
 #speaker-note[
+  Une CVE, c'est en quelque sorte un numéro d'immatriculation d'une vulnérabilité. Elle contient une description de la faille, le produit et les versions touchées, et des références (avis de l'éditeur, correctifs, rapports techniques, etc.).
+
   De 18 000 CVE/an en 2020 à déjà 117 000+ en 2026 (pour une année encore incomplète) : le rythme de publication de vulnérabilités explose, en grande partie depuis la fédération des CNA (CVE Numbering Authorities) qui permet à de plus en plus d'éditeurs et de chercheurs d'assigner directement des CVE sans passer par MITRE. Ça ne veut pas dire que le logiciel devient moins sûr (meilleure détection/couverture aussi), mais ça illustre bien l'ampleur du sujet qu'on va creuser aujourd'hui : protéger des secrets face à un paysage de vulnérabilités en croissance rapide.
 ]
 
@@ -235,11 +250,10 @@
 
 == 2.1 - Chiffrement
 
-- *Asymétrique* : inutile ici
-- *Symétrique* : ce qui se chiffre se déchiffre. Problème : qui a la *clé* lit *tous* les mots de passe, alors qu'on n'a jamais besoin de les relire, seulement de les *vérifier* (d'où le hash)
+- Ce qui se chiffre se déchiffre. Problème : qui a la *clé* lit *tous* les mots de passe, alors qu'on n'a jamais besoin de les relire, seulement de les *vérifier* (d'où le hash)
 
 #speaker-note[
-  Chiffrement symétrique : si la clé fuite, on retrouve la situation initiale (BDD en clair). On ne veut pas de réversibilité : un serveur n'a jamais besoin de retrouver un mot de passe, seulement de vérifier qu'il correspond. Le problème n'est pas le type de clé, c'est qu'il existe une clé.
+  Commençons par voir ce qu'est le chiffrement et s'il peut nous être utile ici. Le chiffrement a besoin d'une clé pour chiffrer une donnée et la déchiffrer ensuite. Dans le cas des mots de passe, on n'a pas besoin de déchiffrer : il suffit au serveur de vérifier une correspondance avec le hash du mot de passe (on le voit juste après), pas de déchiffrer le hash pour retrouver le mot de passe de base (ce n'est de toute façon pas possible avec la fonction de hash elle-même). Le problème ici, c'est qu'il existe une clé : si elle fuite, on retrouve la situation initiale (BDD en clair). On ne veut pas de réversibilité.
 
   Si on demande : le poivre (clé secrète ajoutée au hash) n'est pas une contradiction. Il sert juste à rendre le hash plus difficile à attaquer, rien ne permet de revenir au mot de passe.
 ]
@@ -330,6 +344,10 @@ hash("password") = 5f4dcc3b5aa765d61d8327deb882cf99
 hash("Password") = dc647eb65e6711e155375218212b3964
 ```
 
+#speaker-note[
+  Une fonction de hash, c'est une fonction pure à sens unique, et c'est ce qu'on veut ici. Un simple changement en entrée peut tout changer en sortie.
+]
+
 == 2.4 - Hashing : MD5
 
 - Lecture en clair impossible, mais attaque par *brute force* possible
@@ -364,9 +382,11 @@ hash("Password") = dc647eb65e6711e155375218212b3964
 #text(size: 12pt)[Source : Wikipedia, #link("https://en.wikipedia.org/wiki/MD5#Collision_vulnerabilities")[_MD5 : Collision vulnerabilities_] (octets différents surlignés)]
 
 #speaker-note[
-  Démo live : `01-md5`
+  MD5 sert à donner une empreinte unique à un fichier, mais on sait aujourd'hui fabriquer deux fichiers différents avec la même empreinte. Un système qui se fie à cette empreinte peut alors être trompé.
 
-  Collisions : deux messages différents donnent le même hash MD5. Elles peuvent être exploitées pour contourner des systèmes de sécurité, et amener à de mauvaises interprétations des données dans les systèmes qui se reposent sur MD5 pour la validation.
+  Imaginez un notaire qui ne lit pas le contrat entier : il vérifie seulement un code imprimé en bas de page. Un fraudeur prépare deux contrats qui ont le même code, un honnête et un piégé. Il fait signer le contrat honnête, puis présente le contrat piégé. Le code est identique, donc tout semble valide. Avec MD5, ce code peut être falsifié de cette façon.
+
+  C'est arrivé en 2012 : le logiciel espion Flame a utilisé cette technique pour se faire passer pour une mise à jour officielle de Microsoft.
 ]
 
 == 2.5 - Les outils : hashcat et John the Ripper
@@ -458,6 +478,14 @@ Démo live (`01-md5/`) : hash d'une liste de mots de passe, puis cassage avec ha
   #mono(size: 0.8em)[sha256sum debian.iso → comparer avec le hash publié]
 ]
 
+#speaker-note[
+  Signatures et certificats : permet de vérifier la mise à jour d'un logiciel à partir de son contenu, du checksum signé et du certificat qu'on a sur le PC.
+
+  Déduplication et caches : analogie avec la messagerie type Discord. Une image envoyée par A, puis la même image renvoyée par B : la première fois elle est téléchargée, la seconde non, elle est dédupliquée.
+
+  Structures de données : optimisation de l'accès à la donnée.
+]
+
 == Démo : SHA-512
 
 Démo live (`02-sha512/`).
@@ -476,7 +504,7 @@ Démo live (`02-sha512/`).
 ]
 
 #speaker-note[
-  220 000 itérations = valeur OWASP pour PBKDF2-HMAC-SHA512 (600 000 pour PBKDF2-HMAC-SHA256).
+  On répète le hash, mais chaque itération utilise le hash de la précédente. Par convention (donnée par l'OWASP), on utilise 220 000 itérations pour SHA-512. L'OWASP recommande 600 000 pour SHA-256.
 ]
 
 == 2.10 - Combien de hashs par seconde ?
